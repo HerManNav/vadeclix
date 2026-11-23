@@ -35,6 +35,14 @@ Tower facets keep a fixed shade as the camera rotates. Wall outlines narrow with
 
 After renderer changes, run the rotation regression in `test/assets.spec.mjs`. It checks nearby frames at angles where the Sagrada Família, Torre Glòries, edge-on walls and three groups of waterfront rooftops previously flashed.
 
+The current map uses three matte violet materials across neighborhood buildings and landmarks. Each material defines a shaded wall, a lit wall and a roof. A shared outline, recessed attics on wider buildings and sparse façade bands keep detail readable at phone size.
+
+The local Git tag `map-before-style-study` preserves the previous animated map and its matching static illustration, including the flicker fixes. Run this command from the repository root to switch the map back while keeping other site changes.
+
+```powershell
+git restore --source=map-before-style-study -- public/city-map.js public/assets/barcelona.webp
+```
+
 The Plantillas section uses illustrative thumbnails for restaurants, shops and professional services. Replace the relevant figure previews in `public/index.html` when real templates are commissioned.
 
 ## Brand exports

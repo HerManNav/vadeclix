@@ -32,7 +32,13 @@ const landmarkSites = [
   [...sagrada, .62], [...glories, .44], [...hotelArts, .25], [...mapfre, .25],
   ...venetianTowers.map((point) => [...point, .25]), [...arc, .37], [...colom, .22],
 ];
-const roofs = ['#7857ac', '#8b67c3', '#aa84e2', '#65458e', '#9675ca', '#583d81', '#ba94ed'];
+// Matte materials shared by the street blocks and landmarks, from shaded wall to roof.
+const stone = { shadow: '#705183', face: '#a180b4', roof: '#c4a5d9' };
+const lilac = { shadow: '#5d477b', face: '#896aa8', roof: '#a88bc9' };
+const slate = { shadow: '#55467d', face: '#8071ab', roof: '#ad9dd2' };
+const streetMaterials = [lilac, slate, stone, lilac];
+const seam = '#cbb7dd70';
+const trim = '#d7c4e7';
 
 function randomSource(seed) {
   return () => {
@@ -74,7 +80,7 @@ function makeCity() {
       for (const [dx, dy, w, h] of [[.09, .06, .26, .105], [.33, .16, .105, .19], [.14, .33, .25, .105], [.054, .17, .11, .145]]) {
         if (random() < .13) continue;
         const height = .085 + random() ** 2 * .35;
-        buildings.push({ x: x + dx, y: y + dy, w, h, height, color: roofs[Math.floor(random() * roofs.length)] });
+        buildings.push({ x: x + dx, y: y + dy, w, h, height, material: streetMaterials[Math.floor(random() * streetMaterials.length)] });
       }
     }
   }
@@ -85,7 +91,7 @@ function makeCity() {
       const y = cy + (random() - .5) * spread;
       if (y > 1.48 || nearLandmark(x, y) || parks.some(([px, py, radius]) => Math.hypot(x - px, y - py) < radius)) continue;
       const size = .055 + random() * .11;
-      buildings.push({ x, y, w: size, h: size * 1.13, height: .05 + random() * .19, color: roofs[Math.floor(random() * roofs.length)] });
+      buildings.push({ x, y, w: size, h: size * 1.13, height: .05 + random() * .19, material: streetMaterials[Math.floor(random() * streetMaterials.length)] });
     }
   }
 
@@ -97,6 +103,12 @@ function makeCity() {
     }
   }
 
+  for (const building of buildings) {
+    const { x, y, w, h, height } = building;
+    building.footprint = rectangle(x, y, w, h);
+    // A single recessed attic stays legible on the wider Eixample roofs.
+    if (w >= .24 && height > .19) building.attic = rectangle(x + .035, y + .018, w - .085, h - .036);
+  }
   return { blocks, buildings, trees };
 }
 
@@ -143,7 +155,12 @@ function createMapRenderer(ctx) {
     polygon(points.map((point) => project(point, height)), top, edge, .8);
   }
 
-  function taperedTower([x, y], rx, ry, profile, colors, edge, sides = 12) {
+  function buildingSlab(points, material, height, bottom) {
+    slab(points, material.roof, height, material.shadow, material.face, seam, bottom);
+  }
+
+  function taperedTower([x, y], rx, ry, profile, material, sides = 12) {
+    const colors = [material.shadow, material.face, material.roof];
     const rings = profile.map(([height, factor]) => Array.from({ length: sides }, (_, i) => {
       const angle = i / sides * Math.PI * 2;
       return project([x + rx * factor * Math.cos(angle), y + ry * factor * Math.sin(angle)], height);
@@ -162,10 +179,10 @@ function createMapRenderer(ctx) {
         // The light is fixed in city coordinates. Each facet keeps its original color.
         const angle = (i + .5) / sides * Math.PI * 2;
         const shade = Math.round((1 + Math.cos(angle + .13)) * .5 * (colors.length - 1));
-        polygon([low[i], low[j], high[j], high[i]], colors[shade], edge, .4 * Math.min(1, width));
+        polygon([low[i], low[j], high[j], high[i]], colors[shade], seam, .4 * Math.min(1, width));
       }
     }
-    polygon(rings.at(-1), colors.at(-1), edge, .55);
+    polygon(rings.at(-1), material.roof, seam, .55);
   }
 
   const spires = [
@@ -176,18 +193,18 @@ function createMapRenderer(ctx) {
 
   function basilica() {
     const [x, y] = sagrada;
-    slab(rectangle(x - .42, y - .4, .84, .8), '#956fb8', .08, '#63467f', '#7c559c', '#b68dd5', .024);
-    slab(rectangle(x - .23, y - .34, .46, .68), '#dbbbeb', .31, '#745194', '#a477bf', '#e7caff', .08);
-    slab(rectangle(x - .36, y - .13, .72, .28), '#cda8e2', .35, '#845aa5', '#a679c2', '#edd7fb', .08);
+    buildingSlab(rectangle(x - .42, y - .4, .84, .8), lilac, .08, .024);
+    buildingSlab(rectangle(x - .23, y - .34, .46, .68), stone, .31, .08);
+    buildingSlab(rectangle(x - .36, y - .13, .72, .28), stone, .35, .08);
     const ridge = [project([x, y - .34], .48), project([x, y + .34], .48)];
-    polygon([project([x - .23, y - .34], .31), ...ridge, project([x - .23, y + .34], .31)], '#a578bf', '#eacbf5', .7);
-    polygon([ridge[0], project([x + .23, y - .34], .31), project([x + .23, y + .34], .31), ridge[1]], '#d4b1e8', '#efd8fa', .7);
+    polygon([project([x - .23, y - .34], .31), ...ridge, project([x - .23, y + .34], .31)], stone.face, seam, .7);
+    polygon([ridge[0], project([x + .23, y - .34], .31), project([x + .23, y + .34], .31), ridge[1]], stone.roof, seam, .7);
 
     for (const [dx, dy, h, radius] of spires) {
       const center = [x + dx, y + dy];
-      taperedTower(center, radius, radius * .88, [[.32, 1.15], [h * .65, .92], [h * .9, .57], [h, .24]], ['#8c63a6', '#c497d9', '#f0d6f9'], '#eedafa90', 8);
+      taperedTower(center, radius, radius * .88, [[.32, 1.15], [h * .65, .92], [h * .9, .57], [h, .24]], stone, 8);
       const [tipX, tipY] = project(center, h);
-      ctx.fillStyle = '#f4defe';
+      ctx.fillStyle = trim;
       ctx.fillRect(tipX - 1.05, tipY - 1.9, 2.1, 3);
       if (h > 1.5) {
         ctx.fillRect(tipX - 1, tipY - 8, 2, 8);
@@ -198,9 +215,9 @@ function createMapRenderer(ctx) {
 
   function gloriesTower() {
     const [x, y] = glories;
-    slab(rectangle(x - .31, y - .25, .62, .5), '#7658ab', .09, '#503676', '#654590', '#a484cc', .025);
-    const profile = [[.075, .98], [.18, 1], [.29, 1], [.4, 1], [.51, 1], [.62, .996], [.73, .99], [.84, .97], [.95, .9], [1.055, .77], [1.14, .57], [1.20, .34], [1.223, .06]];
-    taperedTower(glories, .235, .192, profile, ['#5140a1', '#7760c4', '#a086e2', '#d4b9fa'], '#d9c5f675', 18);
+    buildingSlab(rectangle(x - .31, y - .25, .62, .5), lilac, .09, .025);
+    const profile = [[.075, .98], [.20, 1], [.46, 1], [.72, .99], [.91, .93], [1.055, .77], [1.16, .52], [1.223, .08]];
+    taperedTower(glories, .235, .192, profile, slate, 14);
   }
 
   function raisedLine(points, color, width) {
@@ -219,63 +236,62 @@ function createMapRenderer(ctx) {
     const front = y + depth / 2;
     const left = x - width / 2;
     const right = x + width / 2;
-    slab(rectangle(x - .19, y - .16, .38, .32), '#9173bc', .1, '#51366f', '#6e5090', '#c39bde', .023);
-    slab(rectangle(left, y - depth / 2, width, depth), '#cfb6e9', height, braced ? '#8b70b6' : '#695091', '#a182c8', '#e3c9fa', .1);
-    for (let level = .22; level < height; level += .105) line([[left, front], [right, front]], '#e2cdf383', .5, level);
-    raisedLine([[x, front, .1], [x, front, height]], '#e9d7fc88', .65);
+    buildingSlab(rectangle(x - .19, y - .16, .38, .32), lilac, .1, .023);
+    buildingSlab(rectangle(left, y - depth / 2, width, depth), braced ? slate : lilac, height, .1);
+    for (let level = .32; level < height; level += .23) line([[left, front], [right, front]], seam, .65, level);
     if (braced) {
-      for (let base = .16; base < 1.1; base += .285) {
-        raisedLine([[left, front, base], [right, front, base + .28]], '#f0e0fc', .77);
-        raisedLine([[right, front, base], [left, front, base + .28]], '#f0e0fc', .77);
+      for (let base = .15; base < 1; base += .35) {
+        raisedLine([[left, front, base], [right, front, base + .35]], trim, .75);
+        raisedLine([[right, front, base], [left, front, base + .35]], trim, .75);
       }
     }
   }
 
   function venetianTower([x, y]) {
-    slab(rectangle(x - .13, y - .12, .26, .24), '#b788b9', .085, '#664578', '#95648f', '#cb9bcc', .025);
-    slab(rectangle(x - .089, y - .089, .178, .178), '#cb9dbf', .49, '#744f78', '#ac799e', '#dcb0d1', .085);
+    buildingSlab(rectangle(x - .13, y - .12, .26, .24), lilac, .085, .025);
+    buildingSlab(rectangle(x - .089, y - .089, .178, .178), stone, .49, .085);
     const crown = rectangle(x - .108, y - .108, .216, .216);
-    slab(crown, '#d5b3d8', .58, '#785381', '#ad87b6', '#e7c8e7', .49);
+    buildingSlab(crown, stone, .58, .49);
     const top = project([x, y], .73);
     for (const [first, second] of [[1, 2], [2, 3]]) {
-      polygon([project(crown[first], .58), project(crown[second], .58), top], first === 1 ? '#8d6e9f' : '#bb96cb', '#e1bce6', .6);
+      polygon([project(crown[first], .58), project(crown[second], .58), top], first === 1 ? stone.face : stone.roof, seam, .6);
     }
-    raisedLine([[x, y + .109, .512], [x, y + .109, .563]], '#573967', 1.25);
+    raisedLine([[x, y + .109, .512], [x, y + .109, .563]], stone.shadow, 1.25);
   }
 
   function olympicMast() {
     const [x, y] = olympicTower;
     const needle = [x - .2, y];
-    taperedTower([x + .13, y], .34, .23, [[.17, 1], [.23, 1], [.27, .82]], ['#8f72aa', '#bc9dcf', '#e3cfef'], '#ead6f6');
+    taperedTower([x + .13, y], .34, .23, [[.17, 1], [.23, 1], [.27, .82]], slate);
 
     // The curved leg rises from one side of the plinth to the horizontal antenna ring.
     const leg = [[.28, .25], [.29, .47], [.23, .69], [.13, .89], [-.02, 1.076], [-.085, 1.11], [.023, 1.13], [.19, .96], [.32, .75], [.4, .54], [.44, .25]];
     const back = leg.map(([dx, z]) => project([x + dx, y - .07], z));
     const front = leg.map(([dx, z]) => project([x + dx, y + .07], z));
-    polygon(back, '#9578ad');
-    for (let i = 1; i < leg.length; i++) polygon([back[i - 1], back[i], front[i], front[i - 1]], '#bca1cc');
-    polygon(front, '#f1e4fa', '#e3cdea', .65);
+    polygon(back, slate.shadow);
+    for (let i = 1; i < leg.length; i++) polygon([back[i - 1], back[i], front[i], front[i - 1]], slate.face);
+    polygon(front, slate.roof, seam, .65);
 
     polygon([
       project([needle[0] - .022, y], .87), project([needle[0] + .022, y], .87),
       project([needle[0] + .017, y], 1.29), project(needle, 1.62), project([needle[0] - .017, y], 1.29),
-    ], '#f5eafa', '#edddf5', .6);
+    ], trim, seam, .6);
     const ring = Array.from({ length: 25 }, (_, index) => {
       const angle = index / 24 * Math.PI * 2;
       return [needle[0] + Math.cos(angle) * .262, y + Math.sin(angle) * .209, 1.079 + Math.cos(angle) * .036];
     });
-    raisedLine([[x - .43, y, 1.048], [...needle, .89], [x + .05, y, 1.11]], '#bc9ed3', 1.05);
-    raisedLine(ring, '#f5eafa', 2.9);
+    raisedLine([[x - .43, y, 1.048], [...needle, .89], [x + .05, y, 1.11]], slate.roof, 1.05);
+    raisedLine(ring, trim, 2.15);
   }
 
   function collserolaMast() {
     const [x, y] = collserola;
     for (const [dx, dy] of [[-.43, .16], [.36, .23], [.12, -.34]]) {
-      raisedLine([[x + dx, y + dy, .15], [x, y, 1.25]], '#d7b5ea86', .68);
+      raisedLine([[x + dx, y + dy, .15], [x, y, 1.25]], seam, .68);
     }
-    raisedLine([[x, y, .18], [x, y, 1.63]], '#e3c9f1', 1.52);
-    taperedTower(collserola, .113, .09, [[.66, .46], [.77, 1], [.91, 1], [1.01, .53]], ['#8661a1', '#be9bd4', '#eedcfa'], '#e5c9f6bb', 10);
-    line([[x - .104, y + .015], [x + .104, y + .015]], '#f2dbfc', .72, .86);
+    raisedLine([[x, y, .18], [x, y, 1.63]], trim, 1.52);
+    taperedTower(collserola, .113, .09, [[.66, .46], [.77, 1], [.91, 1], [1.01, .53]], slate, 10);
+    line([[x - .104, y + .015], [x + .104, y + .015]], slate.roof, .72, .86);
   }
 
   function triumphalArch() {
@@ -288,21 +304,21 @@ function createMapRenderer(ctx) {
     });
     const face = [[-width, .042], [-width, .49], [width, .49], [width, .042], [.119, .042], ...arch, [-.119, .042]];
     const projectedFace = (side) => face.map(([dx, height]) => project([x + dx, y + side], height));
-    slab(rectangle(x - .31, y - .16, .62, .32), '#956ba6', .035, '#614274', '#806398', '#bd95d2', .022);
-    polygon(projectedFace(-depth), '#694573', '#b082ac', .75);
-    polygon([project([x + width, y - depth], .49), project([x + width, y + depth], .49), project([x + width, y + depth], .042), project([x + width, y - depth], .042)], '#916387', '#bf8cab', .56);
-    polygon(projectedFace(depth), '#bb87ab', '#dbc0d8', .72);
-    slab(rectangle(x - .271, y - .09, .542, .18), '#dfb5d1', .523, '#8d5e86', '#b781ab', '#ecd1e7', .465);
-    raisedLine(arch.map(([dx, height]) => [x + dx, y + depth + .006, height + .027]), '#f2d1e3', .67);
+    buildingSlab(rectangle(x - .31, y - .16, .62, .32), lilac, .035, .022);
+    polygon(projectedFace(-depth), stone.shadow, seam, .75);
+    polygon([project([x + width, y - depth], .49), project([x + width, y + depth], .49), project([x + width, y + depth], .042), project([x + width, y - depth], .042)], stone.shadow, seam, .56);
+    polygon(projectedFace(depth), stone.face, seam, .72);
+    buildingSlab(rectangle(x - .271, y - .09, .542, .18), stone, .523, .465);
+    raisedLine(arch.map(([dx, height]) => [x + dx, y + depth + .006, height + .027]), stone.roof, .67);
   }
 
   function colomMonument() {
     const [x, y] = colom;
-    slab(rectangle(x - .13, y - .12, .26, .24), '#b68cc8', .095, '#694777', '#90649f', '#d0a8df', .026);
-    taperedTower(colom, .066, .059, [[.095, 1.18], [.17, .92], [.21, .65], [.54, .6], [.57, .95], [.61, .85]], ['#7f6399', '#b695cb', '#e7c8ee'], '#e4c7f5c9', 10);
-    raisedLine([[x, y, .608], [x, y, .733]], '#ecdbf7', 2);
-    raisedLine([[x, y, .701], [x + .047, y + .047, .711]], '#f0e2f9', 1);
-    raisedLine([[x, y, .755], [x + .001, y, .755]], '#f3e5fb', 2.05);
+    buildingSlab(rectangle(x - .13, y - .12, .26, .24), stone, .095, .026);
+    taperedTower(colom, .066, .059, [[.095, 1.18], [.17, .92], [.21, .65], [.54, .6], [.57, .95], [.61, .85]], lilac, 10);
+    raisedLine([[x, y, .608], [x, y, .733]], trim, 2);
+    raisedLine([[x, y, .701], [x + .047, y + .047, .711]], trim, 1);
+    raisedLine([[x, y, .755], [x + .001, y, .755]], trim, 2.05);
   }
 
   function sailHotel() {
@@ -311,12 +327,13 @@ function createMapRenderer(ctx) {
     const sail = [[-.29, .10], [-.34, .27], [-.31, .43], [-.225, .57], [-.112, .70], [.03, .81], [.16, .855], [.185, .79], [.185, .10]];
     const back = sail.map(([dx, height]) => project([x + dx, y - depth], height));
     const front = sail.map(([dx, height]) => project([x + dx, y + depth], height));
-    slab(rectangle(x - .39, y - .14, .67, .33), '#977dc1', .10, '#614877', '#806598', '#c7aae4', .025);
-    polygon(back, '#846bbd', '#cfb9ef', .69);
-    for (let i = 0; i < sail.length - 1; i++) polygon([back[i], back[i + 1], front[i + 1], front[i]], '#a98dd2', '#dcc5f4', .48);
-    polygon(front, '#71569e', '#d9c0f4', .82);
-    for (const [index, [dx, height]] of sail.slice(1, 7).entries()) {
-      line([[x + dx + .035, y + depth], [x + .173 - index * .001, y + depth]], '#e2ccf692', .61, height - .025);
+    buildingSlab(rectangle(x - .39, y - .14, .67, .33), lilac, .10, .025);
+    polygon(back, slate.shadow, seam, .69);
+    for (let i = 0; i < sail.length - 1; i++) polygon([back[i], back[i + 1], front[i + 1], front[i]], slate.roof, seam, .48);
+    polygon(front, slate.face, seam, .82);
+    for (const index of [1, 3, 5]) {
+      const [dx, height] = sail[index];
+      line([[x + dx + .035, y + depth], [x + .17, y + depth]], seam, .65, height - .025);
     }
   }
 
@@ -380,9 +397,13 @@ function createMapRenderer(ctx) {
     }
     ctx.restore();
 
-    for (const { x, y, w, h, height, color, draw } of buildings) {
+    for (const { footprint, attic, material, height, draw } of buildings) {
       if (draw) draw();
-      else slab(rectangle(x, y, w, h), color, height, '#553577', '#67438b', '#c39ce582', .038);
+      else {
+        const cornice = attic ? height - .055 : height;
+        buildingSlab(footprint, material, cornice, .038);
+        if (attic) buildingSlab(attic, material, height, cornice);
+      }
     }
   };
 }
