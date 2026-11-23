@@ -13,7 +13,7 @@ const valid = { name: 'María Ruiz', phone: '+34 (623) 055-696', email: 'Maria+w
 const params = (fields) => new URLSearchParams(fields);
 
 async function startWebsite(t, options) {
-  const server = createWebsite({ dbPath: ':memory:', ...options });
+  const server = createWebsite({ dbPath: ':memory:', publicOrigin: null, ...options });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise((resolve) => server.close(resolve)));
@@ -60,32 +60,103 @@ test('validates required fields, duplicates, limits and control characters', () 
   assert.equal(validateCallback(params({ ...valid, comments })).values.comments, comments);
 });
 
+test('applies field limits at the boundary and distinguishes blank and repeated optional values', () => {
+  const atLimit = {
+    name: 'á'.repeat(100),
+    phone: `612345678${' '.repeat(31)}`,
+    email: `${'a'.repeat(64)}@${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(61)}`,
+    sector: 's'.repeat(100),
+    company: 'c'.repeat(120),
+    comments: 'ñ'.repeat(1000),
+  };
+  assert.deepEqual(validateCallback(params(atLimit)), {
+    errors: {},
+    values: { ...atLimit, phone: '612345678' },
+  });
+  for (const [field, value] of Object.entries(atLimit)) {
+    const tooLong = validateCallback(params({ ...atLimit, [field]: `${value}x` }));
+    assert.match(tooLong.errors[field], /hasta \d+ caracteres/u, field);
+    const duplicate = params(atLimit);
+    duplicate.append(field, '');
+    assert.match(validateCallback(duplicate).errors[field], /solo/u, field);
+  }
+  const blank = validateCallback(params({ ...valid, sector: '  ', company: '', comments: '\r\n\t', unwanted: 'ignored' }));
+  assert.deepEqual(blank.values, { name: valid.name, phone: '+34623055696', email: 'Maria+web@example.com', sector: null, company: null, comments: null });
+  assert.deepEqual(blank.errors, {});
+});
+
 test('serves the Spanish site, required assets and legal content', async (t) => {
   const base = await startWebsite(t);
-  for (const path of ['/', '/legal', '/styles.css', '/site.js', '/motion.js', '/city-map.js', '/assets/brand.svg', '/assets/icons.svg', '/assets/barcelona.webp', '/assets/space-grotesk.woff2']) {
+  const assets = {
+    '/': 'text/html',
+    '/legal': 'text/html',
+    '/styles.css': 'text/css',
+    '/site.js': 'text/javascript',
+    '/motion.js': 'text/javascript',
+    '/city-map.js': 'text/javascript',
+    '/assets/brand.svg': 'image/svg+xml',
+    '/assets/icons.svg': 'image/svg+xml',
+    '/assets/barcelona.webp': 'image/webp',
+    '/assets/space-grotesk.woff2': 'font/woff2',
+    '/assets/space-grotesk-license.txt': 'text/plain',
+  };
+  for (const [path, type] of Object.entries(assets)) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
-    assert.ok(response.headers.get('content-security-policy')?.includes("form-action 'self'"));
-    assert.ok((await response.arrayBuffer()).byteLength > 0);
+    assert.equal(response.headers.get('content-type')?.split(';')[0], type, path);
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff', path);
+    assert.equal(response.headers.get('referrer-policy'), 'same-origin', path);
+    assert.equal(response.headers.get('cache-control'), 'no-cache', path);
+    assert.ok(response.headers.get('content-security-policy')?.includes("form-action 'self'"), path);
+    const bytes = (await response.arrayBuffer()).byteLength;
+    assert.ok(bytes > 0, path);
+    const head = await fetch(base + path, { method: 'HEAD' });
+    assert.equal(head.status, 200, path);
+    assert.equal(head.headers.get('content-type'), response.headers.get('content-type'), path);
+    assert.equal(Number(head.headers.get('content-length')), bytes, path);
+    assert.equal(await head.text(), '', path);
   }
-  const head = await fetch(base, { method: 'HEAD' });
-  assert.equal(head.status, 200);
-  assert.equal(await head.text(), '');
-  for (const path of ['/data/callbacks.sqlite', '/src/callbacks.mjs', '/package.json', '/assets/%2e%2e%2fsrc/callbacks.js']) {
+  for (const path of ['/data/callbacks.sqlite', '/src/callbacks.mjs', '/package.json', '/brand-assets/vadeclix-fiel.gif', '/assets/no-existe.svg', '/assets/%2e%2e%2fsrc/callbacks.js']) {
     const response = await fetch(base + path);
     assert.equal(response.status, 404, path);
     assert.match(await response.text(), /Página no encontrada/u);
   }
-  const noReadback = await fetch(`${base}/solicitudes`);
-  assert.equal(noReadback.status, 405);
-  assert.equal(noReadback.headers.get('allow'), 'POST');
+  for (const [path, method, allow] of [['/solicitudes', 'GET', 'POST'], ['/solicitudes', 'HEAD', 'POST'], ['/legal', 'POST', 'GET, HEAD']]) {
+    const response = await fetch(base + path, { method });
+    assert.equal(response.status, 405);
+    assert.equal(response.headers.get('allow'), allow);
+    await response.text();
+  }
 });
 
 test('blocks cross-origin requests and supports the configured HTTPS origin', async (t) => {
   const base = await startWebsite(t, { publicOrigin: 'https://vadeclix.example/' });
   assert.equal((await post(base, valid, { headers: { Origin: 'https://other.example' } })).status, 403);
-  assert.equal((await post(base, valid, { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status, 403);
+  assert.equal((await post(base, valid, { headers: { Origin: 'https://vadeclix.example', 'Sec-Fetch-Site': 'cross-site' } })).status, 403);
+  assert.equal((await post(base, valid, { headers: { Origin: base } })).status, 403);
   assert.equal((await post(base, valid, { headers: { Origin: 'https://vadeclix.example' } })).status, 201);
+});
+
+test('enforces the exact request size limit and returns Spanish native validation errors', async (t) => {
+  const base = await startWebsite(t);
+  const prefix = params({ ...valid, unknown: '' }).toString();
+  const body = prefix + 'x'.repeat(16 * 1024 - Buffer.byteLength(prefix));
+  const headers = { Origin: base, 'Content-Type': 'Application/X-WWW-Form-Urlencoded; charset=UTF-8' };
+  const accepted = await post(base, valid, { body, headers });
+  assert.equal(accepted.status, 201);
+  await accepted.json();
+  const rejected = await post(base, valid, { body: body + 'x', headers });
+  assert.equal(rejected.status, 413);
+  assert.match((await rejected.json()).message, /demasiado larga/u);
+
+  const native = await fetch(`${base}/solicitudes`, { method: 'POST', body: params({ name: 'Prueba', phone: 'abc' }) });
+  assert.equal(native.status, 422);
+  assert.match(native.headers.get('content-type'), /^text\/html/u);
+  assert.equal(native.headers.get('cache-control'), 'no-store');
+  const errorPage = await native.text();
+  assert.match(errorPage, /<html lang="es">/u);
+  assert.match(errorPage, /Introduce un correo electrónico/u);
+  assert.match(errorPage, /href="\/#contacto"/u);
 });
 
 test('rejects invalid input, content types and oversized streamed requests', async (t) => {
@@ -168,6 +239,25 @@ test('preserves older databases, exports before migration and accepts old writes
   } finally { legacy.close(); }
 });
 
+test('reopens the persisted database after shutdown and appends new callbacks', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'vadeclix-test-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const dbPath = join(directory, 'nested', 'callbacks.sqlite');
+  for (const [index, name] of ['Primera prueba', 'Segunda prueba'].entries()) {
+    await t.test(`start ${index + 1}`, async (run) => {
+      const base = await startWebsite(run, { dbPath });
+      const response = await post(base, { ...valid, name });
+      assert.equal(response.status, 201);
+      await response.json();
+    });
+  }
+  const rows = [];
+  writeCallbackCsv(dbPath, (row) => rows.push(row));
+  assert.equal(rows.length, 3);
+  assert.match(rows[1], /,"Primera prueba","'\+34623055696"/u);
+  assert.match(rows[2], /,"Segunda prueba","'\+34623055696"/u);
+});
+
 test('exports a spreadsheet-safe CSV and refuses to overwrite an existing export', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'vadeclix-test-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -189,4 +279,20 @@ test('exports a spreadsheet-safe CSV and refuses to overwrite an existing export
   assert.equal(second.status, 1);
   assert.match(second.stderr, /EEXIST/u);
   assert.equal(readFileSync(output, 'utf8'), rows.join(''));
+});
+
+test('exports an empty database and protects spreadsheet cells with whitespace or fullwidth operators', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'vadeclix-test-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const dbPath = join(directory, 'callbacks.sqlite');
+  const rows = [];
+  const storage = openCallbacks(dbPath);
+  try {
+    writeCallbackCsv(dbPath, (row) => rows.push(row));
+    assert.deepEqual(rows, ['\uFEFFfecha_utc,nombre,telefono,sector,empresa,comentarios,correo_electronico\r\n']);
+    storage.save({ name: 'Prueba', phone: '612345678', sector: '  ＋1', company: '＠prueba', comments: '\ttexto', email: 'prueba@example.com' });
+  } finally { storage.close(); }
+  rows.length = 0;
+  writeCallbackCsv(dbPath, (row) => rows.push(row));
+  assert.ok(rows[1].endsWith(`,"Prueba","612345678","'  ＋1","'＠prueba","'\ttexto","prueba@example.com"\r\n`));
 });

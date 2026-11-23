@@ -14,7 +14,7 @@ Use Node.js 24 or later. From the project folder, run `npm start` and open `http
 | --- | --- |
 | `public/index.html` | Homepage copy, pricing, illustrative template previews, callback fields, FAQ and footer. |
 | `public/styles.css` | Layout, color, typography and responsive and reduced-motion styles. |
-| `public/site.js` | Accessible pricing tabs, callback submission, cookie preferences and map control. |
+| `public/site.js` | Accessible pricing tabs, callback submission, cookie preferences and lazy map loading. |
 | `public/motion.js` | Layered section transitions, pricing card flip, pointer-reactive dots and callback form highlight. |
 | `public/city-map.js` | Original schematic of Barcelona and its Canvas 2D projection. Landmark geometry uses approximate locations and scale. `paintCity(canvas)` draws the resting view. |
 | `public/assets/barcelona.webp` | Static map fallback for reduced motion, unavailable JavaScript or failed rendering. If the resting map changes, render `paintCity(canvas, undefined, 1.25)` and export it as WebP at quality `0.87`. |
@@ -23,6 +23,7 @@ Use Node.js 24 or later. From the project folder, run `npm start` and open `http
 | `src/callbacks.mjs` | Validation, transactional SQLite schema upgrade and CSV encoding. |
 | `brand-concepts/` | Original logo proposals, including the Trazo and V/X studies. |
 | `public/assets/brand.svg` | Final Fiel V/X logo for the site header, footer, and favicon. Each upper arm and its opposite short leg share one axis. |
+| `brand-assets/vadeclix-fiel.gif` | Square marketing export of the current Fiel mark with transparent corners. |
 
 Use `public/assets/brand.svg` as the source for the final logo. The Instagram link uses `@vadeclix`. Add a Facebook link when an account is available. Space Grotesk is bundled under its SIL Open Font License in `public/assets/space-grotesk-license.txt`.
 
@@ -32,9 +33,17 @@ The map uses local assets and shows the landmarks through geometry. Its 4.7-seco
 
 The Plantillas section uses illustrative thumbnails for restaurants, shops and professional services. Replace the relevant figure previews in `public/index.html` when real templates are commissioned.
 
-## Original version
+## Brand exports
 
-The annotated local Git tag `v0.0.1` points to the original site before these updates. To open a separate copy from PowerShell, run `git worktree add --detach ../vadeclix-v0.0.1 v0.0.1` from the repository. Run the original and updated copies on distinct ports if both are open.
+Use [vadeclix-fiel.gif](brand-assets/vadeclix-fiel.gif) for a 1080 × 1080 single-frame logo with transparent corners. Use the SVG source for scalable artwork and keep the GIF outside `public/`. If the mark changes, render `public/assets/brand.svg` to a transparent 1080 × 1080 PNG with a browser at device scale 1. Convert that PNG with FFmpeg and rerun the browser tests to check the export against the updated SVG.
+
+```powershell
+ffmpeg -i fiel.png -filter_complex '[0:v]split[image][colors];[colors]palettegen=reserve_transparent=1[palette];[image][palette]paletteuse=dither=none:alpha_threshold=128' -frames:v 1 brand-assets/vadeclix-fiel.gif
+```
+
+## Version history
+
+The annotated local Git tag `v0.0.1` preserves the original site. The `v0.0.2` tag marks the revised layout, plans, map, legal draft and Fiel logo. To open a separate copy of the original, run `git worktree add --detach ../vadeclix-v0.0.1 v0.0.1` from the repository. Run the original and updated copies on distinct ports if both are open.
 
 ## Callback data and export
 
@@ -59,7 +68,16 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The Node tests cover email validation, HTTP responses, concurrent saves, SQLite persistence, legacy records and CSV export. Playwright covers responsive navigation, pricing, the examples section, FAQ, cookie choices, callback validation, legal copy, motion, reduced motion and basic accessibility. The layout test checks widths from 320 to 1440 pixels. Tests use disposable databases. If Chromium is already installed, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its full executable path. To check Safari's rendering engine, run `npx playwright install webkit`, set `PLAYWRIGHT_MOBILE_ENGINE=webkit`, and run `npm run test:e2e`.
+Both suites use disposable databases and fictitious callbacks. Playwright starts its own in-memory server on port 3184, independent of the normal preview. If Chromium is already installed, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its full executable path. To also run the mobile project with Safari's rendering engine, install WebKit with `npx playwright install webkit`, set `PLAYWRIGHT_MOBILE_ENGINE=webkit`, and rerun the browser suite. To target one area, pass a Playwright spec path after `npm run test:e2e --`.
+
+| Suite | Behavior covered |
+| --- | --- |
+| `test/callbacks.test.mjs` | Callback field boundaries, normalization, HTTP method and origin policy, request size, response types, no-JavaScript errors, concurrent submissions, persistence after restart, older SQLite schemas and spreadsheet-safe exports. |
+| `test/site.spec.mjs` | Spanish copy and plan terms, navigation and legal headings, contact form and network retry, no-JavaScript fallback, FAQ, cookie consent and footer, motion and card hover, 320–1440 px layout and automated WCAG checks. |
+| `test/interactions.spec.mjs` | Rapid plan switches, keyboard focus and form highlight, slide padding and blur, optional-field errors and duplicate-submit prevention, cookie dismissal and no third-party requests during local navigation. |
+| `test/assets.spec.mjs` | Live brand placements, visual agreement between SVG and GIF, agreement between the canvas map and its WebP fallback, missing renderer and runtime reduced-motion changes. |
+
+When changing the pricing or FAQ, check the same commercial terms in `public/legal.html`. When changing motion, cover both pointer and keyboard navigation with and without reduced motion. Regenerate the WebP if you change the map's resting artwork. Regenerate the marketing GIF when the brand SVG changes. Review the rendered artwork as well as the automated checks.
 
 ## Before going live
 

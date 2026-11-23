@@ -1,0 +1,128 @@
+import { fileURLToPath } from 'node:url';
+import { expect, test } from '@playwright/test';
+
+const logo = '/assets/brand.svg';
+const gif = '/brand-assets/vadeclix-fiel.gif';
+
+test('uses the same Fiel mark in the navigation, footer and favicon', async ({ page }) => {
+  for (const [url, size] of [['/', 2], ['/legal', 1]]) {
+    await page.goto(url);
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', logo);
+    const marks = page.locator('.brand img');
+    await expect(marks).toHaveCount(size);
+    for (const mark of await marks.all()) {
+      await expect(mark).toHaveAttribute('src', logo);
+      expect(await mark.evaluate(async (img) => {
+        await img.decode();
+        return img.naturalWidth > 0;
+      })).toBe(true);
+    }
+  }
+});
+
+test('the 1080-pixel marketing GIF matches the live logo and preserves its transparent corners', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Compares the same shared logo files once.');
+  await page.route(`**${gif}`, (route) => route.fulfill({
+    path: fileURLToPath(new URL(`..${gif}`, import.meta.url)),
+    contentType: 'image/gif',
+  }));
+  await page.goto('/');
+  const comparison = await page.evaluate(async ({ logo, gif }) => {
+    async function pixels(url) {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1080;
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return { image, values: context.getImageData(0, 0, canvas.width, canvas.height).data };
+    }
+
+    const [source, exported] = await Promise.all([pixels(logo), pixels(gif)]);
+    const width = exported.image.naturalWidth;
+    const height = exported.image.naturalHeight;
+    const lastPixel = width * height - 1;
+    const corners = [0, width - 1, lastPixel - width + 1, lastPixel].map((index) => exported.values[index * 4 + 3]);
+    let coverageChanges = 0;
+    let opaquePixels = 0;
+    let channelError = 0;
+    for (let index = 0; index < source.values.length; index += 4) {
+      if ((source.values[index + 3] >= 128) !== (exported.values[index + 3] >= 128)) coverageChanges++;
+      // GIF allows one transparent color. Compare solid fills separately from the antialiased SVG edge.
+      if (source.values[index + 3] === 255 && exported.values[index + 3] === 255) {
+        opaquePixels++;
+        for (let channel = 0; channel < 3; channel++) {
+          channelError += Math.abs(source.values[index + channel] - exported.values[index + channel]);
+        }
+      }
+    }
+    return { width, height, corners, coverageError: coverageChanges / (1080 * 1080), meanChannelError: channelError / (opaquePixels * 3) };
+  }, { logo, gif });
+  expect(comparison).toMatchObject({ width: 1080, height: 1080, corners: [0, 0, 0, 0] });
+  expect(comparison.coverageError).toBeLessThan(.003);
+  expect(comparison.meanChannelError).toBeLessThan(1.5);
+});
+
+test('the fallback map matches the rendered resting view, including the landmark silhouettes', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Compares the shared map asset against the reference projection once.');
+  await page.goto('/');
+  const comparison = await page.locator('.map-fallback').evaluate(async (image) => {
+    await image.decode();
+    const { paintCity } = await import('/city-map.js');
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    const fallback = context.getImageData(0, 0, canvas.width, canvas.height).data;
+
+    function distanceFromFallback(yaw) {
+      paintCity(canvas, yaw, 1.25);
+      const frame = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let difference = 0;
+      for (let index = 0; index < frame.length; index++) {
+        difference += Math.abs(frame[index] - fallback[index]);
+      }
+      return difference / frame.length;
+    }
+
+    return {
+      width: image.naturalWidth,
+      height: image.naturalHeight,
+      restingError: distanceFromFallback(undefined),
+      rotatedError: distanceFromFallback(.2),
+    };
+  });
+  expect(comparison).toMatchObject({ width: 900, height: 650 });
+  expect(comparison.restingError).toBeLessThan(5);
+  expect(comparison.rotatedError).toBeGreaterThan(comparison.restingError * 2);
+});
+
+test('keeps the map visible if the animation module fails to load', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.route('**/city-map.js', (route) => route.abort());
+  const failed = page.waitForEvent('requestfailed', (request) => request.url().endsWith('/city-map.js'));
+  await page.goto('/');
+  await failed;
+  await expect(page.locator('.map-fallback')).toBeVisible();
+  await expect(page.locator('.city-map')).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Ver planes' })).toBeVisible();
+});
+
+test('restores the static artwork when motion preferences change, then resumes the canvas', async ({ page }) => {
+  await page.goto('/');
+  const canvas = page.locator('.city-map');
+  const fallback = page.locator('.map-fallback');
+  await expect(fallback).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(canvas).toHaveAttribute('data-rendered', 'true');
+  await expect(fallback).toBeHidden();
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(canvas).not.toHaveAttribute('data-rendered');
+  await expect(fallback).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(canvas).toBeVisible();
+  await expect(fallback).toBeHidden();
+});

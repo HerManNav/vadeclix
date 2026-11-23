@@ -63,11 +63,16 @@ test('switches plans with pointer and keyboard and links to contact', async ({ p
   await expect(monthlyPanel.getByText('24,90 €', { exact: true })).toBeVisible();
   await expect(monthlyPanel.getByText('Primer mes gratis para nuevos clientes', { exact: true })).toBeVisible();
   await expect(monthlyPanel.getByText('0 € de coste inicial')).toBeVisible();
+  await expect(monthlyPanel.getByText('IVA incluido · Sin permanencia')).toBeVisible();
+  await expect(monthlyPanel.getByText(/comprar el dominio y publicar tu web/u)).toBeVisible();
+  await expect(monthlyPanel.getByText(/pedir cambios durante toda la suscripción/u)).toBeVisible();
+  await expect(monthlyPanel.getByText(/diseñamos y mantenemos contenido para Instagram, Facebook/u)).toBeVisible();
 
   await single.click();
   await expect(single).toHaveAttribute('aria-selected', 'true');
   const singlePanel = page.getByRole('tabpanel', { name: 'Pago único' });
   await expect(singlePanel.getByText('99 €', { exact: true })).toBeVisible();
+  await expect(singlePanel.getByText('IVA incluido · Un solo pago')).toBeVisible();
   await expect(singlePanel.getByText('Dominio y alojamiento incluidos durante el primer año.')).toBeVisible();
   await expect(singlePanel.getByText(/Después del primer año/u)).toHaveCount(0);
   await expect(monthlyPanel).toBeHidden();
@@ -162,7 +167,7 @@ test('validates and submits exactly the requested callback fields', async ({ pag
   await expect(form.getByLabel('Comentarios')).toBeHidden();
 });
 
-test('preserves entered data after a network failure', async ({ page }) => {
+test('preserves entered data after a network failure and allows a retry', async ({ page }) => {
   await page.goto('/#contacto');
   await dismissCookies(page);
   await page.route('**/solicitudes', (route) => route.abort());
@@ -175,7 +180,13 @@ test('preserves entered data after a network failure', async ({ page }) => {
   await submit.click();
   await expect(form.getByRole('status')).toHaveText(/No hemos podido confirmar el envío/u);
   await expect(name).toHaveValue('Núria Soler');
+  await expect(form.getByLabel('Teléfono')).toHaveValue('612345678');
+  await expect(form.getByLabel('Correo electrónico')).toHaveValue('nuria@example.com');
   await expect(submit).toBeEnabled();
+  await page.unroute('**/solicitudes');
+  await submit.click();
+  await expect(form.getByRole('status')).toHaveText(/Solicitud recibida/u);
+  await expect(name).toHaveValue('');
 });
 
 test('posts a native callback and shows both prices and the map with JavaScript disabled', async ({ browser, baseURL }) => {
@@ -186,10 +197,16 @@ test('posts a native callback and shows both prices and the map with JavaScript 
     await expect(page.getByText('24,90 €', { exact: true })).toBeVisible();
     await expect(page.getByText('99 €', { exact: true })).toBeVisible();
     await expect(page.locator('.map-fallback')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Cookies' })).toBeHidden();
     await page.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Jordi Soler');
     await page.getByLabel('Teléfono').fill('612345678');
-    await page.getByLabel('Correo electrónico', { exact: true }).fill('jordi@example.com');
-    await page.getByRole('button', { name: 'Quiero que me llaméis' }).click();
+    const email = page.getByLabel('Correo electrónico', { exact: true });
+    const submit = page.getByRole('button', { name: 'Quiero que me llaméis' });
+    await submit.click();
+    expect(await email.evaluate((input) => input.validity.valueMissing)).toBe(true);
+    await expect(page).toHaveURL('/');
+    await email.fill('jordi@example.com');
+    await submit.click();
     await expect(page).toHaveURL(/\/solicitud-recibida$/u);
     await expect(page.getByRole('heading', { name: 'Solicitud recibida' })).toBeVisible();
   } finally { await context.close(); }
@@ -206,6 +223,7 @@ test('renders the decorative map, rotates it and blurs it as the plans slide int
   const art = page.locator('.hero-art');
   await expect(art).toHaveAttribute('aria-hidden', 'true');
   await expect(art).toHaveCSS('pointer-events', 'none');
+  await expect(art.getByText(/Sagrada Família|Torre Glòries/iu)).toHaveCount(0);
   await page.evaluate(() => window.scrollTo({ top: 350, behavior: 'instant' }));
   await expect.poll(() => art.evaluate((element) => Number(getComputedStyle(element).opacity))).toBeLessThan(.9);
   await expect.poll(() => art.evaluate((element) => Number.parseFloat(element.style.getPropertyValue('--map-blur')))).toBeGreaterThan(0);
@@ -279,6 +297,9 @@ test('flips pricing cards without a visible edge and moves dots on fine pointers
     await expect.poll(pixels).not.toBe(before);
     await page.mouse.move(5, 5);
     await expect(card).not.toHaveAttribute('data-dots');
+    const interest = card.getByRole('link', { name: '¡Me interesa!' });
+    await interest.hover();
+    await expect.poll(() => interest.evaluate((element) => getComputedStyle(element).transform)).toBe('matrix(1, 0, 0, 1, 0, -2)');
   }
 });
 
