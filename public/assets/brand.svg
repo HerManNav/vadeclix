@@ -1,4 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="9" fill="#c8b3ff"/>
-  <path d="M8 10.5 12.5 22l3.5-8 3.5 8L24 10.5" stroke="#241638" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>vadeclix</title>
+  <rect width="128" height="128" rx="36" fill="#c8b3ff"/>
+  <defs>
+    <g id="diagonal" stroke-width="4">
+      <rect x="-8.5" y="-54.8" width="17" height="38.1" fill="#241638" stroke="#7745a7"/>
+      <rect x="-8.5" y="16.7" width="17" height="19.5" fill="#7745a7" stroke="#241638"/>
+    </g>
+  </defs>
+  <g transform="translate(64 71.5)">
+    <use href="#diagonal" transform="rotate(36)"/>
+    <use href="#diagonal" transform="scale(-1 1) rotate(36)"/>
+  </g>
 </svg>

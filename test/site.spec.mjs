@@ -29,6 +29,27 @@ test('shows the Spanish landing page and stores a reversible cookie choice', asy
   await expect(banner).toBeHidden();
 });
 
+test('keeps the copyright visible without extending the document when the cookie banner opens', async ({ page }) => {
+  await page.goto('/');
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+  await page.evaluate(() => document.fonts.ready);
+  const initialHeight = await height();
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  const copyright = page.getByText(/^© \d{4} vadeclix$/u);
+  const banner = page.getByRole('region', { name: 'Cookies' });
+  await expect(copyright).toBeInViewport();
+  await expect.poll(async () => {
+    const [notice, lastLine] = await Promise.all([banner.boundingBox(), copyright.boundingBox()]);
+    return notice.y + notice.height - lastLine.y;
+  }).toBeLessThan(0);
+  await expect.poll(() => page.evaluate(() => document.body.lastElementChild.matches('footer'))).toBe(true);
+  await dismissCookies(page);
+  expect(await height()).toBe(initialHeight);
+  await page.getByRole('button', { name: 'Preferencias de cookies' }).click();
+  await expect(banner).toBeVisible();
+  expect(await height()).toBe(initialHeight);
+});
+
 test('switches plans with pointer and keyboard and links to contact', async ({ page }) => {
   await page.goto('/');
   await dismissCookies(page);
@@ -38,14 +59,17 @@ test('switches plans with pointer and keyboard and links to contact', async ({ p
   const single = page.getByRole('tab', { name: 'Pago único' });
   const monthlyPanel = page.getByRole('tabpanel', { name: 'Suscripción mensual' });
   await expect(monthly).toHaveAttribute('aria-selected', 'true');
-  await expect(monthlyPanel.getByText('25 €', { exact: true })).toBeVisible();
-  await expect(monthlyPanel.getByText('Primer mes gratis*')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Elige tu plan web' })).toBeVisible();
+  await expect(monthlyPanel.getByText('24,90 €', { exact: true })).toBeVisible();
+  await expect(monthlyPanel.getByText('Primer mes gratis para nuevos clientes', { exact: true })).toBeVisible();
   await expect(monthlyPanel.getByText('0 € de coste inicial')).toBeVisible();
 
   await single.click();
   await expect(single).toHaveAttribute('aria-selected', 'true');
   const singlePanel = page.getByRole('tabpanel', { name: 'Pago único' });
-  await expect(singlePanel.getByText('100 €', { exact: true })).toBeVisible();
+  await expect(singlePanel.getByText('99 €', { exact: true })).toBeVisible();
+  await expect(singlePanel.getByText('Dominio y alojamiento incluidos durante el primer año.')).toBeVisible();
+  await expect(singlePanel.getByText(/Después del primer año/u)).toHaveCount(0);
   await expect(monthlyPanel).toBeHidden();
   await single.focus();
   await single.press('ArrowLeft');
@@ -55,6 +79,9 @@ test('switches plans with pointer and keyboard and links to contact', async ({ p
   await expect(single).toBeFocused();
   await singlePanel.getByRole('link').click();
   await expect(page).toHaveURL(/#contacto$/u);
+  const form = page.getByRole('form', { name: 'Te llamamos' });
+  await expect(form).toHaveAttribute('data-highlight');
+  await expect(form).not.toHaveAttribute('data-highlight');
 });
 
 test('keeps navigation visible and opens FAQ, contact channels and legal information', async ({ page }) => {
@@ -63,25 +90,48 @@ test('keeps navigation visible and opens FAQ, contact channels and legal informa
   const header = page.getByRole('banner');
   await header.getByRole('link', { name: 'Contacto' }).click();
   await expect(page).toHaveURL(/#contacto$/u);
-  await expect(page.getByRole('link', { name: /623 055 696/u })).toHaveAttribute('href', 'tel:+34623055696');
+  const contact = page.getByRole('region', { name: '¡Hablemos!' });
+  await expect(contact.getByRole('link', { name: 'Teléfono / WhatsApp +34 623 055 696' })).toHaveAttribute('href', 'https://wa.me/34623055696');
+  await expect(contact.getByRole('link', { name: /623 055 696/u })).toHaveCount(1);
   await expect(page.getByRole('link', { name: /clientes@vadeclix.es/u })).toHaveAttribute('href', 'mailto:clientes@vadeclix.es');
+  await expect(page.getByRole('link', { name: 'vadeclix en Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/vadeclix/');
   expect((await header.boundingBox()).y).toBe(0);
   await header.getByRole('link', { name: /^(Preguntas frecuentes|Dudas)$/u }).click();
   await expect(page).toHaveURL(/#preguntas$/u);
+  await page.getByText('¿Qué incluye la suscripción?', { exact: true }).click();
+  await expect(page.getByText(/gratis para clientes nuevos desde el momento de entrega de la web/u)).toBeVisible();
   await page.getByText('¿Hay permanencia?', { exact: true }).click();
-  await expect(page.getByText(/Puedes cancelar la suscripción/u)).toBeVisible();
+  await expect(page.getByText(/La siguiente mensualidad ya no se cobrará/u)).toBeVisible();
+  await page.getByText('¿Puedo pasar de la suscripción al pago único?', { exact: true }).click();
+  await expect(page.getByText(/Las mensualidades anteriores no se descuentan. Tu web seguirá en línea durante un año a partir del cambio/u)).toBeVisible();
+  await expect(page.getByText(/Así puedes empezar con la suscripción \(coste 0\)/u)).toBeVisible();
+  await page.getByText('¿Qué pasa después del primer año?', { exact: true }).click();
+  await expect(page.getByText(/10 € al año más IVA. El alojamiento se paga por separado/u)).toBeVisible();
+  await page.getByText('¿Puedo llevarme mi web y trasladar el dominio?', { exact: true }).click();
+  await expect(page.getByText(/una copia de los archivos de tu web y pedir el traslado/u)).toBeVisible();
   await page.getByRole('link', { name: 'Términos y condiciones' }).click();
-  await expect(page).toHaveURL(/\/legal#condiciones$/u);
+  await expect(page).toHaveURL(/\/legal$/u);
+  await expect(page.getByRole('heading', { name: 'Información legal' })).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect(page.getByRole('heading', { name: 'Política de privacidad' })).toBeVisible();
+  await expect(page.getByText(/un máximo de 12 meses/u)).toBeVisible();
+  await expect(page.getByText(/La entrega suele hacerse en 7 días/u)).toBeVisible();
+  await expect(page.getByText(/24,90 € al mes, IVA incluido/u)).toBeVisible();
+  await expect(page.getByText(/99 €, IVA incluido, e incluye el diseño de la web y un año de dominio y alojamiento/u)).toBeVisible();
+  await expect(page.getByText(/vadeclix figura como titular de los dominios.*OVHcloud actúa como registrador/u)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Desistimiento en contratos a distancia' })).toBeVisible();
+  await page.getByText('Modelo de comunicación de desistimiento').click();
+  await expect(page.getByText(/Por la presente comunico que desisto/u)).toBeVisible();
 });
 
 test('validates and submits exactly the requested callback fields', async ({ page }) => {
   await page.goto('/#contacto');
   await dismissCookies(page);
-  const form = page.getByRole('form', { name: 'Pide que te llamemos' });
+  const form = page.getByRole('form', { name: 'Te llamamos' });
   const submit = form.getByRole('button', { name: 'Quiero que me llaméis' });
   const name = form.getByRole('textbox', { name: 'Nombre', exact: true });
   const phone = form.getByRole('textbox', { name: 'Teléfono' });
+  const email = form.getByRole('textbox', { name: 'Correo electrónico' });
   await submit.click();
   await expect(name).toBeFocused();
   await expect(name).toHaveAccessibleDescription('Introduce un nombre.');
@@ -91,14 +141,22 @@ test('validates and submits exactly the requested callback fields', async ({ pag
   await expect(phone).toBeFocused();
   await expect(phone).toHaveAttribute('aria-invalid', 'true');
   await phone.fill('+34 612 345 678');
+  await submit.click();
+  await expect(email).toBeFocused();
+  await expect(email).toHaveAccessibleDescription('Introduce un correo electrónico.');
+  await email.fill('no-valido');
+  await submit.click();
+  await expect(email).toHaveAccessibleDescription('Introduce un correo electrónico válido.');
+  await email.fill('nuria@example.com');
   await form.getByText('Cuéntanos más', { exact: false }).first().click();
   await form.getByLabel('Sector').fill('Comercio');
-  await form.getByLabel('Nombre de la empresa').fill('Tienda de prueba');
+  await form.getByLabel('Nombre del negocio').fill('Tienda de prueba');
+  await expect(form.getByLabel('Comentarios')).toHaveAttribute('placeholder', /Cuéntanos un poco más sobre tu negocio/u);
   await form.getByLabel('Comentarios').fill('Llamadme por la tarde.');
   const result = page.waitForResponse((response) => response.url().endsWith('/solicitudes') && response.status() === 201);
   await submit.click();
   const body = new URLSearchParams((await result).request().postData());
-  expect(Object.fromEntries(body)).toEqual({ name: 'Núria Soler', phone: '+34 612 345 678', sector: 'Comercio', company: 'Tienda de prueba', comments: 'Llamadme por la tarde.' });
+  expect(Object.fromEntries(body)).toEqual({ name: 'Núria Soler', phone: '+34 612 345 678', email: 'nuria@example.com', sector: 'Comercio', company: 'Tienda de prueba', comments: 'Llamadme por la tarde.' });
   await expect(form.getByRole('status')).toHaveText(/Solicitud recibida/u);
   await expect(name).toHaveValue('');
   await expect(form.getByLabel('Comentarios')).toBeHidden();
@@ -108,10 +166,11 @@ test('preserves entered data after a network failure', async ({ page }) => {
   await page.goto('/#contacto');
   await dismissCookies(page);
   await page.route('**/solicitudes', (route) => route.abort());
-  const form = page.getByRole('form', { name: 'Pide que te llamemos' });
+  const form = page.getByRole('form', { name: 'Te llamamos' });
   const name = form.getByRole('textbox', { name: 'Nombre', exact: true });
   await name.fill('Núria Soler');
   await form.getByLabel('Teléfono').fill('612345678');
+  await form.getByLabel('Correo electrónico').fill('nuria@example.com');
   const submit = form.getByRole('button', { name: 'Quiero que me llaméis' });
   await submit.click();
   await expect(form.getByRole('status')).toHaveText(/No hemos podido confirmar el envío/u);
@@ -124,11 +183,12 @@ test('posts a native callback and shows both prices and the map with JavaScript 
   try {
     const page = await context.newPage();
     await page.goto('/');
-    await expect(page.getByText('25 €', { exact: true })).toBeVisible();
-    await expect(page.getByText('100 €', { exact: true })).toBeVisible();
+    await expect(page.getByText('24,90 €', { exact: true })).toBeVisible();
+    await expect(page.getByText('99 €', { exact: true })).toBeVisible();
     await expect(page.locator('.map-fallback')).toBeVisible();
     await page.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Jordi Soler');
     await page.getByLabel('Teléfono').fill('612345678');
+    await page.getByLabel('Correo electrónico', { exact: true }).fill('jordi@example.com');
     await page.getByRole('button', { name: 'Quiero que me llaméis' }).click();
     await expect(page).toHaveURL(/\/solicitud-recibida$/u);
     await expect(page.getByRole('heading', { name: 'Solicitud recibida' })).toBeVisible();
@@ -150,6 +210,97 @@ test('renders the decorative map, rotates it and blurs it as the plans slide int
   await expect.poll(() => art.evaluate((element) => Number(getComputedStyle(element).opacity))).toBeLessThan(.9);
   await expect.poll(() => art.evaluate((element) => Number.parseFloat(element.style.getPropertyValue('--map-blur')))).toBeGreaterThan(0);
   await expect.poll(() => art.evaluate((element) => Number.parseFloat(element.style.getPropertyValue('--map-shift')))).toBeGreaterThan(0);
+  await expect.poll(() => page.locator('.hero').evaluate((element) => getComputedStyle(element).filter)).toMatch(/^blur\([1-9.]/u);
+});
+
+test('keeps rotating after the entrance and suspends updates when offscreen', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
+  await page.goto('/');
+  await dismissCookies(page);
+  const canvas = page.locator('.city-map');
+  await expect(canvas).toHaveAttribute('data-rendered', 'true');
+  await expect(page.getByRole('button', { name: /(?:Pausar|Reanudar) mapa/u })).toHaveCount(0);
+  const frame = () => canvas.evaluate((element) => element.toDataURL());
+  await page.clock.fastForward(5000);
+  const firstLoopFrame = await frame();
+  await page.clock.fastForward(1700);
+  expect(await frame()).not.toBe(firstLoopFrame);
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await page.clock.runFor(100);
+  const paused = await frame();
+  await page.clock.fastForward(1900);
+  expect(await frame()).toBe(paused);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect.poll(frame).not.toBe(paused);
+});
+
+test('flips pricing cards without a visible edge and moves dots on fine pointers', async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/#planes');
+  await dismissCookies(page);
+  const monthly = page.getByRole('tab', { name: 'Suscripción mensual' });
+  const single = page.getByRole('tab', { name: 'Pago único' });
+  const midpoint = await single.evaluate((tab) => {
+    tab.click();
+    const copy = document.querySelector('.flip-copy');
+    const incoming = document.querySelector('#plan-unico .price-card');
+    const delay = incoming.getAnimations()[0].effect.getTiming().delay;
+    const faces = [copy, incoming].map((element) => {
+      const animation = element.getAnimations()[0];
+      animation.currentTime = delay - 1;
+      return {
+        opacity: Number(getComputedStyle(element).opacity),
+        widthRatio: element.getBoundingClientRect().width / element.offsetWidth,
+      };
+    });
+    return { inert: copy.inert, faces };
+  });
+  expect(midpoint.inert).toBe(true);
+  for (const face of midpoint.faces) {
+    expect(face.opacity).toBeLessThan(.03);
+    expect(face.widthRatio).toBeGreaterThan(.4);
+  }
+  await expect(single).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.flip-copy')).toHaveCount(0);
+  if (testInfo.project.name !== 'desktop') return;
+  for (const tab of [single, monthly]) {
+    if (tab === monthly) await monthly.click();
+    await expect(page.locator('.flip-copy')).toHaveCount(0);
+    const card = page.getByRole('tabpanel').locator('.price-card');
+    await expect.poll(() => card.evaluate((element) => element.getAnimations().length)).toBe(0);
+    await card.scrollIntoViewIfNeeded();
+    const { x, y, width } = await card.boundingBox();
+    await page.mouse.move(x + width * .63, y + 45);
+    await expect(card).toHaveAttribute('data-dots');
+    const pixels = () => card.locator('canvas').evaluate((element) => element.toDataURL());
+    const before = await pixels();
+    await page.mouse.move(x + width * .82, y + 59);
+    await expect.poll(pixels).not.toBe(before);
+    await page.mouse.move(5, 5);
+    await expect(card).not.toHaveAttribute('data-dots');
+  }
+});
+
+test('places example previews before contact and layers outgoing sections during scrolling', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'The overlay geometry is checked once at a fixed viewport.');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await dismissCookies(page);
+  const examples = page.getByRole('region', { name: 'Así podría ser tu web.' });
+  await expect(examples.getByText('Plantillas', { exact: true })).toBeVisible();
+  await expect(examples.locator('figure')).toHaveCount(3);
+  for (const id of ['planes', 'ejemplos', 'contacto']) {
+    await page.evaluate((next) => window.scrollTo({ top: document.getElementById(next).offsetTop - 470, behavior: 'instant' }), id);
+    await expect.poll(() => page.locator(`#${id}`).evaluate((slide) => {
+      const preceding = slide.previousElementSibling;
+      const surface = preceding.querySelector('section');
+      return preceding.hasAttribute('data-leaving') && getComputedStyle(surface).filter !== 'none' && surface.getBoundingClientRect().bottom > slide.getBoundingClientRect().top;
+    })).toBe(true);
+  }
+  await page.evaluate(() => window.scrollTo({ top: document.querySelector('.site-footer').offsetTop - 450, behavior: 'instant' }));
+  await expect(page.locator('#contacto > section')).toHaveCSS('filter', 'none');
+  await expect(page.locator('#contacto > section')).toHaveCSS('transform', 'none');
 });
 
 test('uses the static fallback and native anchor scrolling with reduced motion', async ({ page }) => {
@@ -157,6 +308,7 @@ test('uses the static fallback and native anchor scrolling with reduced motion',
   await expect(page.locator('.map-fallback')).toBeVisible();
   expect(await page.locator('.map-fallback').evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
   await expect(page.locator('.city-map')).not.toHaveAttribute('data-rendered');
+  await expect(page.getByRole('button', { name: 'Pausar mapa' })).toBeHidden();
   await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
 });
 
@@ -171,17 +323,20 @@ test('passes automated WCAG checks on the landing page and legal page', async ({
 
 test('fits narrow phones, tablets and desktop without overflow or a displaced logo', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'This test sets every viewport explicitly.');
-  for (const width of [320, 360, 390, 600, 720, 721, 768, 820, 1024, 1440]) {
+  for (const width of [320, 360, 390, 600, 672, 673, 720, 721, 768, 820, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready);
     const layout = await page.evaluate(() => {
       const logo = document.querySelector('.site-header .brand').getBoundingClientRect();
       const nav = document.querySelector('.site-nav').getBoundingClientRect();
-      return { center: logo.left + logo.width / 2, gap: nav.left - logo.right, scrollWidth: document.documentElement.scrollWidth };
+      const card = document.querySelector('#plan-mensual .price-card').getBoundingClientRect();
+      const period = document.querySelector('#plan-mensual .price span').getBoundingClientRect();
+      return { center: logo.left + logo.width / 2, gap: nav.left - logo.right, scrollWidth: document.documentElement.scrollWidth, priceClearance: card.right - period.right };
     });
     expect(layout.scrollWidth, `${width}px overflow`).toBe(width);
     expect(layout.center, `${width}px logo center`).toBeCloseTo(width / 2, 0);
     expect(layout.gap, `${width}px nav spacing`).toBeGreaterThanOrEqual(4);
+    expect(layout.priceClearance, `${width}px price fits inside its card`).toBeGreaterThan(10);
   }
 });

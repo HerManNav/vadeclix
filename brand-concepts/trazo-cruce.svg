@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <title>Trazo · Cruce · vadeclix</title>
+  <rect x="23" y="23" width="114" height="114" rx="32" fill="#c8b3ff"/>
+  <path d="m58 48 44 67" fill="none" stroke="#714ba6" stroke-width="8" stroke-linecap="round"/>
+  <path d="m44 65 19 38 17-27 17 27 19-38" fill="none" stroke="#241638" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m102 48-44 67" fill="none" stroke="#c8b3ff" stroke-width="11.5" stroke-linecap="round"/>
+  <path d="m102 48-44 67" fill="none" stroke="#714ba6" stroke-width="8" stroke-linecap="round"/>
+</svg>

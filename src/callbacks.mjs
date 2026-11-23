@@ -1,14 +1,28 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { domainToASCII } from 'node:url';
 
 const fields = {
   name: { label: 'un nombre', limit: 100, required: true },
   phone: { label: 'un teléfono', limit: 40, required: true },
+  email: { label: 'un correo electrónico', limit: 254, required: true },
   sector: { label: 'un sector', limit: 100 },
   company: { label: 'un nombre de empresa', limit: 120 },
   comments: { label: 'un comentario', limit: 1000 },
 };
+
+function normalizeEmail(value) {
+  const [local, domain, extra] = value.split('@');
+  if (!domain || extra !== undefined || local.length > 64) return null;
+  if (!/^[\w!#$%&'*+/=?^`{|}~-]+(?:\.[\w!#$%&'*+/=?^`{|}~-]+)*$/u.test(local)) return null;
+  if (/[\s:/\\%?#\[\]]/u.test(domain)) return null;
+  const ascii = domainToASCII(domain);
+  const labels = ascii.split('.');
+  if (labels.length < 2 || !labels.every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/iu.test(label))) return null;
+  const email = `${local}@${ascii}`;
+  return email.length <= fields.email.limit ? email : null;
+}
 
 export function validateCallback(params) {
   const values = {};
@@ -38,6 +52,12 @@ export function validateCallback(params) {
     }
   }
 
+  if (values.email) {
+    const email = normalizeEmail(values.email);
+    if (email) values.email = email;
+    else errors.email = 'Introduce un correo electrónico válido.';
+  }
+
   return { values, errors };
 }
 
@@ -49,26 +69,40 @@ export function callbackDatabasePath() {
 export function openCallbacks(path) {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
-  db.exec(`
-    PRAGMA busy_timeout = 5000;
-    PRAGMA journal_mode = WAL;
-    CREATE TABLE IF NOT EXISTS callbacks (
-      id INTEGER PRIMARY KEY,
-      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-      name TEXT NOT NULL,
-      phone TEXT NOT NULL,
-      sector TEXT,
-      company TEXT,
-      comments TEXT
-    ) STRICT;
-  `);
-  const insert = db.prepare('INSERT INTO callbacks (name, phone, sector, company, comments) VALUES (?, ?, ?, ?, ?)');
-  return {
-    save({ name, phone, sector, company, comments }) {
-      insert.run(name, phone, sector, company, comments);
-    },
-    close() { db.close(); },
-  };
+  try {
+    db.exec(`
+      PRAGMA busy_timeout = 5000;
+      PRAGMA journal_mode = WAL;
+      BEGIN IMMEDIATE;
+      CREATE TABLE IF NOT EXISTS callbacks (
+        id INTEGER PRIMARY KEY,
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        name TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        sector TEXT,
+        company TEXT,
+        comments TEXT,
+        email TEXT
+      ) STRICT;
+    `);
+    if (!hasEmailColumn(db)) db.exec('ALTER TABLE callbacks ADD COLUMN email TEXT');
+    db.exec('COMMIT');
+
+    const insert = db.prepare('INSERT INTO callbacks (name, phone, sector, company, comments, email) VALUES (?, ?, ?, ?, ?, ?)');
+    return {
+      save({ name, phone, sector, company, comments, email }) {
+        insert.run(name, phone, sector, company, comments, email);
+      },
+      close() { db.close(); },
+    };
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+}
+
+function hasEmailColumn(db) {
+  return Boolean(db.prepare("SELECT name FROM pragma_table_info('callbacks') WHERE name = 'email'").get());
 }
 
 function csvCell(value) {
@@ -81,8 +115,9 @@ export function writeCallbackCsv(path, write) {
   const db = new DatabaseSync(path, { readOnly: true });
   try {
     db.exec('PRAGMA busy_timeout = 5000');
-    write('\uFEFFfecha_utc,nombre,telefono,sector,empresa,comentarios\r\n');
-    const query = db.prepare('SELECT created_at, name, phone, sector, company, comments FROM callbacks ORDER BY id');
+    const email = hasEmailColumn(db) ? 'email' : 'NULL';
+    const query = db.prepare(`SELECT created_at, name, phone, sector, company, comments, ${email} FROM callbacks ORDER BY id`);
+    write('\uFEFFfecha_utc,nombre,telefono,sector,empresa,comentarios,correo_electronico\r\n');
     query.setReturnArrays(true);
     for (const row of query.iterate()) write(`${row.map(csvCell).join(',')}\r\n`);
   } finally {

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <title>Trazo · Contorno · vadeclix</title>
+  <rect x="23" y="23" width="114" height="114" rx="32" fill="#c8b3ff"/>
+  <path d="m43 68 19 37 18-27 18 27 19-37" fill="none" stroke="#241638" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m62 47 18 21 18-21 7 6-19 23 19 23-7 6-18-21-18 21-7-6 19-23-19-23Z" fill="none" stroke="#624091" stroke-width="2.35" stroke-linejoin="round"/>
+</svg>

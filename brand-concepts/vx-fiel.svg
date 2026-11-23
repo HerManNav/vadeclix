@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="23 23 114 114">
+  <title>V/X · Fiel · vadeclix</title>
+  <rect x="23" y="23" width="114" height="114" rx="32" fill="#c8b3ff"/>
+  <path d="M46 44 73 81M114 44 87 81" fill="none" stroke="#7745a7" stroke-width="16"/>
+  <path d="M47.8 46.4 71.2 78.6M112.2 46.4 88.8 78.6" fill="none" stroke="#241638" stroke-width="10"/>
+  <path d="M73 96 59 115M87 96 101 115" fill="none" stroke="#241638" stroke-width="16"/>
+  <path d="M71.2 98.4 60.8 112.6M88.8 98.4 99.2 112.6" fill="none" stroke="#7745a7" stroke-width="10"/>
+</svg>

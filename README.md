@@ -12,22 +12,35 @@ Use Node.js 24 or later. From the project folder, run `npm start` and open `http
 
 | File | Responsibility |
 | --- | --- |
-| `public/index.html` | Homepage copy, plan content, callback fields, FAQ, footer and cookie controls. |
+| `public/index.html` | Homepage copy, pricing, illustrative template previews, callback fields, FAQ and footer. |
 | `public/styles.css` | Layout, color, typography and responsive and reduced-motion styles. |
-| `public/site.js` | Pricing tabs, callback submission, cookie preferences and map scroll behavior. |
-| `public/city-map.js` | Original schematic of Barcelona and its Canvas 2D projection. `paintCity(canvas)` draws the resting view. |
+| `public/site.js` | Accessible pricing tabs, callback submission, cookie preferences and map control. |
+| `public/motion.js` | Layered section transitions, pricing card flip, pointer-reactive dots and callback form highlight. |
+| `public/city-map.js` | Original schematic of Barcelona and its Canvas 2D projection. Landmark geometry uses approximate locations and scale. `paintCity(canvas)` draws the resting view. |
 | `public/assets/barcelona.webp` | Static map fallback for reduced motion, unavailable JavaScript or failed rendering. If the resting map changes, render `paintCity(canvas, undefined, 1.25)` and export it as WebP at quality `0.87`. |
 | `public/legal.html` | Draft terms, privacy notice and cookie policy. |
 | `server.mjs` | HTTP routes, request limits, native form fallback and static asset serving. |
-| `src/callbacks.mjs` | Validation, database schema and CSV encoding. |
+| `src/callbacks.mjs` | Validation, transactional SQLite schema upgrade and CSV encoding. |
+| `brand-concepts/` | Original logo proposals, including the Trazo and V/X studies. |
+| `public/assets/brand.svg` | Final Fiel V/X logo for the site header, footer, and favicon. Each upper arm and its opposite short leg share one axis. |
 
-Replace the interim logo asset at `public/assets/brand.svg` or update the header, footer, legal page and favicon references together. Add real social profile links in the footer when the accounts are ready. Space Grotesk is bundled under its SIL Open Font License in `public/assets/space-grotesk-license.txt`.
+Use `public/assets/brand.svg` as the source for the final logo. The Instagram link uses `@vadeclix`. Add a Facebook link when an account is available. Space Grotesk is bundled under its SIL Open Font License in `public/assets/space-grotesk-license.txt`.
 
-Both plans and the callback form remain usable with JavaScript disabled. With JavaScript enabled, the plan selector uses keyboard-navigable tabs and the form shows Spanish errors beside their fields. The map makes no API calls. Its entrance rotation lasts 4.7 seconds and ends early when it leaves the viewport. Reduced motion uses the static illustration and disables the scroll effect.
+Both plans and the callback form work with JavaScript disabled. The plan tabs support arrow keys and animate a flip when motion is enabled. Both faces fade out at the handoff to prevent an edge-on strip. Inactive tabs keep their content out of keyboard navigation. Pricing dots respond on fine-pointer devices. Clicking either pricing CTA highlights the form when it comes into view. Hero, plans and templates move and blur behind the incoming section near each scroll boundary. Plans has extra bottom padding so its cards stay visible longer before the templates slide in. Contact and the footer stay in normal flow. Focused content stays clear, and reduced motion uses native scrolling and a short static form outline. The combined phone and WhatsApp link opens WhatsApp. The cookie banner uses fixed positioning and moves above the copyright when the visitor reaches the footer. The terms link opens `/legal` at the top.
+
+The map uses local assets and shows the landmarks through geometry. Its 4.7-second entrance leads into a 16-second clockwise-and-back loop. Rendering pauses offscreen and in hidden tabs. Reduced motion shows the static illustration. The scene includes Sagrada Família, Torre Glòries, Torre Mapfre and Hotel Arts at the Olympic Port, the Venetian Towers at Plaça Espanya, the Montjuïc Olympic mast, Torre de Collserola, Arc de Triomf, the Columbus Monument and Hotel W. The inland and waterfront landmarks use schematic positions on the Eixample axes. References include [Barcelona Turisme](https://www.barcelonaturisme.cat/wv3/en/page/4489/placa-espanya.html), [Santiago Calatrava](https://prod.calatrava.com/motion/montjuic-communications-tower-barcelona.html?image=1&view_mode=overview) and [Torre de Collserola](https://www.torredecollserola.com/torre-collserola).
+
+The Plantillas section uses illustrative thumbnails for restaurants, shops and professional services. Replace the relevant figure previews in `public/index.html` when real templates are commissioned.
+
+## Original version
+
+The annotated local Git tag `v0.0.1` points to the original site before these updates. To open a separate copy from PowerShell, run `git worktree add --detach ../vadeclix-v0.0.1 v0.0.1` from the repository. Run the original and updated copies on distinct ports if both are open.
 
 ## Callback data and export
 
-The form posts to `/solicitudes`. It asks for name and phone, with optional sector, company and comments. SQLite adds an internal ID and a UTC timestamp. Phone numbers are normalized. The server does not expose submissions or exports over HTTP. Cookies and IP addresses are not stored in the callback database.
+The form posts to `/solicitudes`. Name, phone and email are required. Sector, business name and comments are optional. The phone can be a WhatsApp number. SQLite adds an internal ID and UTC timestamp, and the server normalizes the phone and email domain. Use the CSV command to access records privately.
+
+On first start after the update, the server adds a nullable `email` column in a SQLite transaction. Existing rows retain their values and have blank emails. New requests require email at the HTTP boundary. Older code can continue writing and reading its original columns, including if you temporarily restart the site from `v0.0.1`. Keep the additive column when rolling back the app so collected emails remain available. Back up the database before upgrading.
 
 Run this command from the same working directory and with the same `CALLBACK_DB_PATH` as the server.
 
@@ -35,7 +48,7 @@ Run this command from the same working directory and with the same `CALLBACK_DB_
 npm run export:callbacks -- ./callbacks.csv
 ```
 
-The exporter refuses to overwrite an existing file. It produces comma-separated UTF-8 with a BOM for spreadsheet imports. Values that could be interpreted as formulas, including international numbers starting with `+`, are prefixed with an apostrophe in the CSV. Import the phone column as text. Keep exports private and delete them when no longer needed.
+The exporter refuses to overwrite an existing file. It produces comma-separated UTF-8 with a BOM for spreadsheet imports. `correo_electronico` is appended after the original columns and stays blank for legacy records. Export works before the first server restart migrates the database. Values that could be interpreted as formulas, including international numbers starting with `+`, are prefixed with an apostrophe in the CSV. Import the phone column as text. Keep exports private and delete them when no longer needed.
 
 ## Test
 
@@ -46,10 +59,11 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The Node tests cover validation, HTTP responses, concurrent saves, SQLite persistence and CSV export. Playwright covers navigation, both pricing tabs, FAQ, cookie choices, callback validation and recovery, basic accessibility checks, and reduced motion. The layout test checks widths from 320 to 1440 pixels. Tests use disposable databases. If Chromium is already installed, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its full executable path. To check Safari's rendering engine, run `npx playwright install webkit`, set `PLAYWRIGHT_MOBILE_ENGINE=webkit`, and run `npm run test:e2e`.
+The Node tests cover email validation, HTTP responses, concurrent saves, SQLite persistence, legacy records and CSV export. Playwright covers responsive navigation, pricing, the examples section, FAQ, cookie choices, callback validation, legal copy, motion, reduced motion and basic accessibility. The layout test checks widths from 320 to 1440 pixels. Tests use disposable databases. If Chromium is already installed, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its full executable path. To check Safari's rendering engine, run `npx playwright install webkit`, set `PLAYWRIGHT_MOBILE_ENGINE=webkit`, and run `npm run test:e2e`.
 
 ## Before going live
 
-- Confirm the legal operator's name, tax ID, address, any applicable registration details, hosting recipients and retention process. Update `public/legal.html` with the actual information. The supplied postal district and brand name are the only address and identity details in the draft. [Spanish LSSI, Article 10](https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758#a10)
-- Confirm the first-month offer before publishing. The local draft uses the requested review condition. Google Maps prohibits offering free or discounted services in exchange for reviews. [Google Maps policy](https://support.google.com/business/answer/7400114?hl=en)
+- Confirm the operator’s legal name, full address, applicable disclosures, hosting providers and retention process. The owner chose to defer the address and omit a tax or registration number from this draft. The callback form opens a conversation. A consumer agreement made entirely through an organized remote sales process can qualify as a distance contract even when both parties are in Barcelona. Review the website disclosure, pre-contractual information and withdrawal process before launch. [Spanish LSSI, Article 10](https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758#a10) · [Spanish consumer law, Articles 92 and 97](https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555#a92)
+- The subscription costs 24.90 € including IVA. New customers get a free month starting at delivery. Delivery usually takes seven days. Cancellation is available at any time and stops the next charge. The one-time price is 99 € including IVA for both direct orders and plan switches. Both include a year of domain and hosting. For switches, that year starts on the switch date and earlier payments do not count toward the price. After the included year, domain renewal is estimated at 10 € plus IVA and hosting is billed separately. vadeclix is the domain holder and OVHcloud is the registrar. Departing customers can request a copy of site files or a domain transfer. Quote applicable fees for each case in advance. [OVHcloud guidance on domain holders](https://docs.ovhcloud.com/en/guides/web-cloud/domains/trade-domain)
+- The privacy draft gives leads a maximum retention of 12 months from receipt, with earlier removal when follow-up is complete. GDPR bases retention on necessity. Set up a regular owner review for the callback database, CSV exports and backups before collecting live data. The local app preserves records for that review. [AEPD storage limitation guidance](https://www.aepd.es/derechos-y-deberes/cumple-tus-deberes/principios)
 - Run behind HTTPS with a persistent private data volume and restricted filesystem access. Keep the database and exports outside the public directory. Set `PUBLIC_ORIGIN`, configure a modest rate limit for `POST /solicitudes` at the reverse proxy, and back up SQLite using an online backup or while the server is stopped.

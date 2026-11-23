@@ -1,16 +1,27 @@
+import { flipPlan, setupFormAttention, setupPriceDots, setupSectionTransitions } from './motion.js';
+
 function setupPlans() {
   const tablist = document.querySelector('[data-plan-tabs]');
   if (!tablist) return;
   const tabs = [...tablist.querySelectorAll('[data-plan]')];
   const panels = tabs.map((tab) => document.getElementById(`plan-${tab.dataset.plan}`));
+  const deck = panels[0].parentElement;
+  let current = -1;
+  let cancelFlip;
 
   function select(index, focus = false) {
-    tabs.forEach((tab, position) => {
-      const active = index === position;
-      tab.setAttribute('aria-selected', String(active));
-      tab.tabIndex = active ? 0 : -1;
-      panels[position].hidden = !active;
-    });
+    if (current !== index) {
+      const apply = () => tabs.forEach((tab, position) => {
+        const active = index === position;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        panels[position].hidden = !active;
+      });
+      cancelFlip?.();
+      if (current < 0) apply();
+      else cancelFlip = flipPlan(deck, panels[current], panels[index], Math.sign(index - current), apply);
+      current = index;
+    }
     if (focus) tabs[index].focus();
   }
 
@@ -98,17 +109,39 @@ function setupCookies() {
   const name = 'vadeclix_preferencia';
   const choices = ['aceptadas', 'rechazadas'];
   const opener = document.querySelector('[data-cookie-open]');
+  const copyright = document.querySelector('.copyright');
   let openedManually = false;
+  let frame;
   const stored = document.cookie.split(';').map((cookie) => cookie.trim());
   banner.hidden = choices.some((value) => stored.includes(`${name}=${value}`));
   opener.hidden = false;
-  new ResizeObserver(() => {
-    if (!banner.hidden) document.documentElement.style.setProperty('--cookie-clearance', `${banner.getBoundingClientRect().height + 32}px`);
-  }).observe(banner);
+
+  function positionBanner() {
+    frame = undefined;
+    if (banner.hidden) return;
+    const clearance = Math.max(0, window.innerHeight - copyright.getBoundingClientRect().top + 8);
+    banner.style.setProperty('--cookie-footer-clearance', `${clearance}px`);
+  }
+
+  function schedulePosition() {
+    if (!banner.hidden) frame ??= requestAnimationFrame(positionBanner);
+  }
+
+  const resize = new ResizeObserver(() => {
+    if (banner.hidden) return;
+    document.documentElement.style.setProperty('--cookie-clearance', `${banner.getBoundingClientRect().height + 32}px`);
+    schedulePosition();
+  });
+  resize.observe(banner);
+  resize.observe(copyright.closest('footer'));
+  window.addEventListener('scroll', schedulePosition, { passive: true });
+  window.addEventListener('resize', schedulePosition);
+  schedulePosition();
 
   opener.addEventListener('click', () => {
     openedManually = true;
     banner.hidden = false;
+    schedulePosition();
     banner.querySelector('h2').focus({ preventScroll: true });
   });
 
@@ -133,9 +166,10 @@ function setupCookies() {
 function setupMap() {
   const art = document.querySelector('.hero-art');
   if (!art) return;
-  const hero = art.closest('.hero');
+  const hero = art.closest('[data-slide]');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let pending = false;
+  let loadRequested = false;
 
   function update() {
     pending = false;
@@ -155,18 +189,33 @@ function setupMap() {
 
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', schedule);
-  motion.addEventListener('change', schedule);
+  motion.addEventListener('change', () => {
+    schedule();
+    loadMap();
+  });
   update();
-  if (!motion.matches && hero.getBoundingClientRect().bottom > 0) {
-    import('./city-map.js').then(({ animateCity }) => animateCity(art.querySelector('canvas'), motion)).catch(() => {
-      // Keep the static fallback if the canvas module or renderer is unavailable.
-    });
+
+  async function loadMap() {
+    if (motion.matches || loadRequested) return;
+    loadRequested = true;
+    try {
+      const { animateCity } = await import('./city-map.js');
+      animateCity(art.querySelector('canvas'), motion);
+    } catch {
+      // The static illustration remains available if the renderer is unavailable.
+      loadRequested = false;
+    }
   }
+  const visibility = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) loadMap(); });
+  visibility.observe(art);
 }
 
 setupPlans();
 setupCallback();
 setupCookies();
 setupMap();
+setupSectionTransitions();
+setupPriceDots();
+setupFormAttention();
 const year = document.querySelector('[data-year]');
 if (year) year.textContent = new Date().getFullYear();
