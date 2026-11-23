@@ -31,6 +31,10 @@ Both plans and the callback form work with JavaScript disabled. The plan tabs su
 
 The map uses local assets and shows the landmarks through geometry. Its 4.7-second entrance leads into a 16-second clockwise-and-back loop. Rendering pauses offscreen and in hidden tabs. Reduced motion shows the static illustration. The scene includes Sagrada Família, Torre Glòries, Torre Mapfre and Hotel Arts at the Olympic Port, the Venetian Towers at Plaça Espanya, the Montjuïc Olympic mast, Torre de Collserola, Arc de Triomf, the Columbus Monument and Hotel W. The inland and waterfront landmarks use schematic positions on the Eixample axes. References include [Barcelona Turisme](https://www.barcelonaturisme.cat/wv3/en/page/4489/placa-espanya.html), [Santiago Calatrava](https://prod.calatrava.com/motion/montjuic-communications-tower-barcelona.html?image=1&view_mode=overview) and [Torre de Collserola](https://www.torredecollserola.com/torre-collserola).
 
+Tower facets keep a fixed shade as the camera rotates. Wall outlines narrow with the projected width of each face, including sloping spires. Within the map's short rotation arc, the illustration uses the resting view to layer buildings and spires. The renderer sets that order once so overlapping rooftops stay in front of the same neighbors while their geometry turns. The animation draws at 1.5× resolution to smooth fine roof outlines on desktop and mobile.
+
+After renderer changes, run the rotation regression in `test/assets.spec.mjs`. It checks nearby frames at angles where the Sagrada Família, Torre Glòries, edge-on walls and three groups of waterfront rooftops previously flashed.
+
 The Plantillas section uses illustrative thumbnails for restaurants, shops and professional services. Replace the relevant figure previews in `public/index.html` when real templates are commissioned.
 
 ## Brand exports

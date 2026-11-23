@@ -99,6 +99,53 @@ test('the fallback map matches the rendered resting view, including the landmark
   expect(comparison.rotatedError).toBeGreaterThan(comparison.restingError * 2);
 });
 
+test('keeps building brightness steady through the rotation angles that used to flash', async ({ page }) => {
+  await page.goto('/');
+  const samples = await page.evaluate(async () => {
+    const { paintCity } = await import('/city-map.js');
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+
+    // These crops use backing pixels at density 1.5. Across this angular step
+    // every building moves much less than one pixel, even at the map's edge.
+    const regions = [
+      { name: 'Sagrada Família spires', yaw: -.3191003, rect: [568, 234, 66, 108] },
+      { name: 'Torre Glòries façade', yaw: -.1009341, rect: [721, 300, 39, 84] },
+      { name: 'City at the turn', yaw: 0, rect: [50, 160, 1020, 525] },
+      // Neighboring rooftops used to swap draw order in each waterfront cluster.
+      { name: 'Western rooftops during the entrance', yaw: .02037483, rect: [369, 429, 13, 24] },
+      { name: 'Central rooftops', yaw: -.04981386, rect: [521, 450, 17, 21] },
+      { name: 'Eastern rooftops', yaw: -.04819094, rect: [745, 428, 17, 24] },
+    ];
+    function brightness(frame, index) {
+      return .2126 * frame[index] + .7152 * frame[index + 1] + .0722 * frame[index + 2];
+    }
+    return regions.map(({ name, yaw, rect }) => {
+      function pixels(angle) {
+        paintCity(canvas, angle, 1.5);
+        return context.getImageData(...rect).data;
+      }
+
+      const before = pixels(yaw - .000002);
+      const at = pixels(yaw);
+      const after = pixels(yaw + .000002);
+      let solidPixels = 0;
+      let flashes = 0;
+      for (let i = 0; i < before.length; i += 4) {
+        if (before[i + 3] < 240) continue;
+        solidPixels++;
+        const initial = brightness(before, i);
+        if (Math.max(Math.abs(brightness(at, i) - initial), Math.abs(brightness(after, i) - initial)) > 12) flashes++;
+      }
+      return { name, fraction: flashes / solidPixels };
+    });
+  });
+
+  for (const { name, fraction } of samples) {
+    expect(fraction, name).toBeLessThan(.005);
+  }
+});
+
 test('keeps the map visible if the animation module fails to load', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.route('**/city-map.js', (route) => route.abort());

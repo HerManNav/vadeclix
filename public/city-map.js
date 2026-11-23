@@ -101,10 +101,14 @@ function makeCity() {
 }
 
 const city = makeCity();
+const restingYaw = -.32;
 
-function drawMap(ctx, yaw) {
-  const sine = Math.sin(yaw);
-  const cosine = Math.cos(yaw);
+function createMapRenderer(ctx) {
+  // The camera rocks over a short arc. Keep overlapping lots layered as in the
+  // resting illustration, even when their ground anchors cross in projection.
+  const depthX = Math.sin(restingYaw);
+  const depthY = Math.cos(restingYaw);
+  let sine, cosine;
   const scale = 50.5;
   const project = ([x, y], height = 0) => [365 + (x * cosine - y * sine) * scale, 266 + (x * sine + y * cosine) * scale * .66 - height * scale * .88];
 
@@ -132,7 +136,9 @@ function drawMap(ctx, yaw) {
       return { index, points: [project(point, height), project(next, height), project(next, bottom), project(point, bottom)] };
     });
     for (const { index, points: face } of faces) {
-      if (face[1][0] < face[0][0]) polygon(face, index % 2 ? wallA : wallB, edge, .4);
+      const width = face[0][0] - face[1][0];
+      // A wall seen edge-on should lose its outline along with its fill.
+      if (width > 0) polygon(face, index % 2 ? wallA : wallB, edge, .4 * Math.min(1, width));
     }
     polygon(points.map((point) => project(point, height)), top, edge, .8);
   }
@@ -147,14 +153,26 @@ function drawMap(ctx, yaw) {
         const j = (i + 1) % sides;
         const low = rings[band - 1];
         const high = rings[band];
-        if (low[j][0] >= low[i][0]) continue;
-        const angle = (i + .5) / sides * Math.PI * 2 + yaw;
-        const shade = Math.round((1 + Math.cos(angle + .45)) * .5 * (colors.length - 1));
-        polygon([low[i], low[j], high[j], high[i]], colors[shade], edge, .4);
+        const dx = high[i][0] - low[i][0];
+        const dy = high[i][1] - low[i][1];
+        // Use the sloping face itself to find its visible width at the silhouette.
+        const area = (low[j][0] - low[i][0]) * dy - (low[j][1] - low[i][1]) * dx;
+        if (area <= 0) continue;
+        const width = area / Math.hypot(dx, dy);
+        // The light is fixed in city coordinates. Each facet keeps its original color.
+        const angle = (i + .5) / sides * Math.PI * 2;
+        const shade = Math.round((1 + Math.cos(angle + .13)) * .5 * (colors.length - 1));
+        polygon([low[i], low[j], high[j], high[i]], colors[shade], edge, .4 * Math.min(1, width));
       }
     }
     polygon(rings.at(-1), colors.at(-1), edge, .55);
   }
+
+  const spires = [
+    [-.24, -.24, 1.04, .07], [-.105, -.29, 1.15, .077], [.15, -.29, 1.15, .077], [.27, -.23, 1.01, .07],
+    [-.13, -.12, 1.23, .089], [.14, -.11, 1.23, .089], [-.10, .12, 1.19, .087], [.15, .13, 1.19, .087],
+    [0, .015, 1.59, .135], [-.24, .24, .88, .072], [-.087, .29, 1.01, .076], [.12, .29, 1.01, .076], [.26, .23, .88, .072],
+  ].sort(([ax, ay], [bx, by]) => (ax - bx) * depthX + (ay - by) * depthY);
 
   function basilica() {
     const [x, y] = sagrada;
@@ -164,12 +182,6 @@ function drawMap(ctx, yaw) {
     const ridge = [project([x, y - .34], .48), project([x, y + .34], .48)];
     polygon([project([x - .23, y - .34], .31), ...ridge, project([x - .23, y + .34], .31)], '#a578bf', '#eacbf5', .7);
     polygon([ridge[0], project([x + .23, y - .34], .31), project([x + .23, y + .34], .31), ridge[1]], '#d4b1e8', '#efd8fa', .7);
-
-    const spires = [
-      [-.24, -.24, 1.04, .07], [-.105, -.29, 1.15, .077], [.15, -.29, 1.15, .077], [.27, -.23, 1.01, .07],
-      [-.13, -.12, 1.23, .089], [.14, -.11, 1.23, .089], [-.10, .12, 1.19, .087], [.15, .13, 1.19, .087],
-      [0, .015, 1.59, .135], [-.24, .24, .88, .072], [-.087, .29, 1.01, .076], [.12, .29, 1.01, .076], [.26, .23, .88, .072],
-    ].sort(([ax, ay], [bx, by]) => (ax - bx) * sine + (ay - by) * cosine);
 
     for (const [dx, dy, h, radius] of spires) {
       const center = [x + dx, y + dy];
@@ -308,84 +320,95 @@ function drawMap(ctx, yaw) {
     }
   }
 
-  ctx.clearRect(0, 0, 720, 520);
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
-  ctx.save();
-  ctx.shadowColor = '#ad6fffb0';
-  ctx.shadowBlur = 40;
-  polygon(tile.map((point) => project(point, -.54)), '#402168');
-  ctx.restore();
-  slab(tile, '#25203e', 0, '#31204c', '#4a3069', '#8d60bb', -.46);
-  const water = ctx.createLinearGradient(110, 342, 640, 310);
-  water.addColorStop(0, '#292243');
-  water.addColorStop(.55, '#39305a');
-  water.addColorStop(1, '#24203c');
-  polygon(tile.map((point) => project(point)), water, '#ba8ee8', 1.15);
-
-  ctx.save();
-  ctx.clip();
-  ctx.setLineDash([2, 5]);
-  for (let y = 1.05; y < 3.8; y += .245) line([[-5.55, y], [5.55, y]], '#b39cde55', .65);
-  ctx.setLineDash([]);
-  polygon(land.map((point) => project(point, .023)), '#513972', '#ad80d8', 1.04);
-  for (const pier of harbor) polygon(pier.map((point) => project(point, .028)), '#725092', '#c29de4', .75);
-  line(coast, '#d2aaf9', 1.35, .04);
-
-  for (const { center: [cx, cy], radii: [rx, ry] } of hills) {
-    for (let layer = 0; layer < 5; layer++) {
-      const shrink = 1 - layer * .146;
-      const contour = Array.from({ length: 38 }, (_, index) => {
-        const angle = index / 38 * Math.PI * 2;
-        const noise = 1 + .086 * Math.sin(angle * 3 + cx) + .06 * Math.cos(angle * 5 + cy);
-        return project([cx + Math.cos(angle) * rx * shrink * noise, cy + Math.sin(angle) * ry * shrink * noise], .028 + layer * .04);
-      });
-      polygon(contour, `hsl(269 31% ${25 + layer * 3}%)`, '#ad83d273', .7);
-    }
-  }
-
-  for (const block of city.blocks) polygon(block.map((point) => project(point, .03)), '#6c4b94', '#b991d993', .62);
-  line([[-5.12, diagonalY(-5.12)], [5.23, diagonalY(5.23)]], '#d5aaff9a', 1.55, .039);
-  line([[-2.85, 1.91], [-2, 1.48], [-.85, 1.33], [.28, 1.74], [1.54, 1.39], [5.4, .65]], '#d5aaff82', .8, .039);
-
-  for (const [x, y, size] of city.trees) {
-    ctx.beginPath();
-    ctx.arc(...project([x, y], .12), size, 0, 2 * Math.PI);
-    ctx.fillStyle = '#bba1e6a0';
-    ctx.fill();
-  }
-  ctx.restore();
-
   const landmarks = [
     [sagrada, basilica], [glories, gloriesTower], [hotelArts, () => portTower(hotelArts, true)], [mapfre, () => portTower(mapfre, false)],
     ...venetianTowers.map((point) => [point, () => venetianTower(point)]),
     [olympicTower, olympicMast], [collserola, collserolaMast], [arc, triumphalArch], [colom, colomMonument], [hotelW, sailHotel],
   ];
   const buildings = [...city.buildings, ...landmarks.map(([[x, y], draw]) => ({ x, y, draw }))];
-  buildings.sort((a, b) => (a.x - b.x) * sine + (a.y - b.y) * cosine);
-  for (const { x, y, w, h, height, color, draw } of buildings) {
-    if (draw) draw();
-    else slab(rectangle(x, y, w, h), color, height, '#553577', '#67438b', '#c39ce582', .038);
-  }
+  buildings.sort((a, b) => (a.x - b.x) * depthX + (a.y - b.y) * depthY);
+
+  return function drawMap(yaw) {
+    sine = Math.sin(yaw);
+    cosine = Math.cos(yaw);
+    ctx.clearRect(0, 0, 720, 520);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    ctx.save();
+    ctx.shadowColor = '#ad6fffb0';
+    ctx.shadowBlur = 40;
+    polygon(tile.map((point) => project(point, -.54)), '#402168');
+    ctx.restore();
+    slab(tile, '#25203e', 0, '#31204c', '#4a3069', '#8d60bb', -.46);
+    const water = ctx.createLinearGradient(110, 342, 640, 310);
+    water.addColorStop(0, '#292243');
+    water.addColorStop(.55, '#39305a');
+    water.addColorStop(1, '#24203c');
+    polygon(tile.map((point) => project(point)), water, '#ba8ee8', 1.15);
+
+    ctx.save();
+    ctx.clip();
+    ctx.setLineDash([2, 5]);
+    for (let y = 1.05; y < 3.8; y += .245) line([[-5.55, y], [5.55, y]], '#b39cde55', .65);
+    ctx.setLineDash([]);
+    polygon(land.map((point) => project(point, .023)), '#513972', '#ad80d8', 1.04);
+    for (const pier of harbor) polygon(pier.map((point) => project(point, .028)), '#725092', '#c29de4', .75);
+    line(coast, '#d2aaf9', 1.35, .04);
+
+    for (const { center: [cx, cy], radii: [rx, ry] } of hills) {
+      for (let layer = 0; layer < 5; layer++) {
+        const shrink = 1 - layer * .146;
+        const contour = Array.from({ length: 38 }, (_, index) => {
+          const angle = index / 38 * Math.PI * 2;
+          const noise = 1 + .086 * Math.sin(angle * 3 + cx) + .06 * Math.cos(angle * 5 + cy);
+          return project([cx + Math.cos(angle) * rx * shrink * noise, cy + Math.sin(angle) * ry * shrink * noise], .028 + layer * .04);
+        });
+        polygon(contour, `hsl(269 31% ${25 + layer * 3}%)`, '#ad83d273', .7);
+      }
+    }
+
+    for (const block of city.blocks) polygon(block.map((point) => project(point, .03)), '#6c4b94', '#b991d993', .62);
+    line([[-5.12, diagonalY(-5.12)], [5.23, diagonalY(5.23)]], '#d5aaff9a', 1.55, .039);
+    line([[-2.85, 1.91], [-2, 1.48], [-.85, 1.33], [.28, 1.74], [1.54, 1.39], [5.4, .65]], '#d5aaff82', .8, .039);
+
+    for (const [x, y, size] of city.trees) {
+      ctx.beginPath();
+      ctx.arc(...project([x, y], .12), size, 0, 2 * Math.PI);
+      ctx.fillStyle = '#bba1e6a0';
+      ctx.fill();
+    }
+    ctx.restore();
+
+    for (const { x, y, w, h, height, color, draw } of buildings) {
+      if (draw) draw();
+      else slab(rectangle(x, y, w, h), color, height, '#553577', '#67438b', '#c39ce582', .038);
+    }
+  };
 }
 
-export function paintCity(canvas, yaw = -.32, density = 1) {
+function prepareCity(canvas, density) {
   const ctx = canvas.getContext('2d');
-  if (!ctx) return false;
+  if (!ctx) return null;
   canvas.width = Math.round(720 * density);
   canvas.height = Math.round(520 * density);
   ctx.setTransform(density, 0, 0, density, 0, 0);
-  drawMap(ctx, yaw);
+  return createMapRenderer(ctx);
+}
+
+export function paintCity(canvas, yaw = restingYaw, density = 1) {
+  const draw = prepareCity(canvas, density);
+  if (!draw) return false;
+  draw(yaw);
   return true;
 }
 
 export function animateCity(canvas, motion) {
-  const density = Math.min(window.devicePixelRatio || 1, 1.5);
-  const restingYaw = -.32;
-  if (!paintCity(canvas, restingYaw, density)) return;
+  // Supersample fine roof outlines on standard-density displays too.
+  const draw = prepareCity(canvas, 1.5);
+  if (!draw) return;
+  draw(restingYaw);
   canvas.dataset.rendered = 'true';
-  const ctx = canvas.getContext('2d');
   const entrance = 4700;
   const loop = 16_000;
   let elapsed = 0;
@@ -417,7 +440,7 @@ export function animateCity(canvas, motion) {
       const progress = Math.min(elapsed / entrance, 1);
       const eased = progress * progress * (3 - 2 * progress);
       const drift = elapsed < entrance ? .355 * Math.sin(eased * Math.PI) : .16 * (1 - Math.cos((elapsed - entrance) / loop * Math.PI * 2));
-      drawMap(ctx, restingYaw + drift);
+      draw(restingYaw + drift);
       lastPaint = time;
     }
     frame = requestAnimationFrame(rotate);
