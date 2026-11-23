@@ -77,26 +77,47 @@ test('the fallback map matches the rendered resting view, including the landmark
     context.drawImage(image, 0, 0);
     const fallback = context.getImageData(0, 0, canvas.width, canvas.height).data;
 
-    function distanceFromFallback(yaw) {
+    function renderFrame(yaw) {
       paintCity(canvas, yaw, 1.25);
-      const frame = context.getImageData(0, 0, canvas.width, canvas.height).data;
-      let difference = 0;
-      for (let index = 0; index < frame.length; index++) {
-        difference += Math.abs(frame[index] - fallback[index]);
-      }
-      return difference / frame.length;
+      return context.getImageData(0, 0, canvas.width, canvas.height).data;
     }
 
+    function distanceFromFallback(frame, x = 0, y = 0, width = canvas.width, height = canvas.height) {
+      let difference = 0;
+      for (let row = y; row < y + height; row++) {
+        const start = (row * canvas.width + x) * 4;
+        const end = start + width * 4;
+        for (let index = start; index < end; index++) {
+          difference += Math.abs(frame[index] - fallback[index]);
+        }
+      }
+      return difference / (width * height * 4);
+    }
+
+    const restingFrame = renderFrame(undefined);
+    // A missing landmark can disappear into the average across the full tile.
+    // Sample its silhouette separately in the 900 × 650 fallback.
+    const landmarks = [
+      { name: 'Font Màgica', rect: [208, 389, 39, 30] },
+      { name: 'Camp Nou', rect: [111, 308, 58, 43] },
+      { name: 'Park Güell', rect: [398, 205, 59, 38] },
+      { name: 'Tres Xemeneies', rect: [738, 191, 59, 98] },
+    ];
     return {
       width: image.naturalWidth,
       height: image.naturalHeight,
-      restingError: distanceFromFallback(undefined),
-      rotatedError: distanceFromFallback(.2),
+      restingError: distanceFromFallback(restingFrame),
+      rotatedError: distanceFromFallback(renderFrame(.2)),
+      landmarkErrors: landmarks.map(({ name, rect }) => ({ name, error: distanceFromFallback(restingFrame, ...rect) })),
     };
   });
   expect(comparison).toMatchObject({ width: 900, height: 650 });
   expect(comparison.restingError).toBeLessThan(5);
   expect(comparison.rotatedError).toBeGreaterThan(comparison.restingError * 2);
+  for (const { name, error } of comparison.landmarkErrors) {
+    // Allow local variation from lossy WebP compression around thin outlines.
+    expect(error, name).toBeLessThan(8);
+  }
 });
 
 test('keeps building brightness steady through the rotation angles that used to flash', async ({ page }) => {

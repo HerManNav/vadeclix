@@ -28,6 +28,16 @@ const collserola = [-2.03, -3.17];
 const arc = [-.17, .42];
 const colom = [-1.64, 1.55];
 const hotelW = [.07, 2.91];
+const fontMagica = [-4.07, .76];
+const campNou = [-4.78, -1.48];
+const parkGuell = [.30, -2.40];
+const tresXemeneies = [5.02, .50];
+// Half-extents of the new grounds. Clear them after laying out the seeded
+// neighborhoods so a monument only displaces its immediate neighbors.
+const grounds = [
+  [fontMagica, .44, .33], [campNou, .71, .64],
+  [parkGuell, .59, .54], [tresXemeneies, .51, .28],
+];
 const landmarkSites = [
   [...sagrada, .62], [...glories, .44], [...hotelArts, .25], [...mapfre, .25],
   ...venetianTowers.map((point) => [...point, .25]), [...arc, .37], [...colom, .22],
@@ -50,6 +60,11 @@ function randomSource(seed) {
 function rectangle(x, y, width, height) {
   return [[x, y], [x + width, y], [x + width, y + height], [x, y + height]];
 }
+
+const circle = Array.from({ length: 24 }, (_, i) => {
+  const angle = i * Math.PI * 2 / 24;
+  return [Math.cos(angle), Math.sin(angle)];
+});
 
 function diagonalY(x) { return -.67 - .24 * x; }
 
@@ -103,13 +118,23 @@ function makeCity() {
     }
   }
 
-  for (const building of buildings) {
+  function overlapsGrounds(x, y, w, h) {
+    return grounds.some(([[cx, cy], rx, ry]) =>
+      x < cx + rx && x + w > cx - rx && y < cy + ry && y + h > cy - ry);
+  }
+
+  const neighbors = buildings.filter(({ x, y, w, h }) => !overlapsGrounds(x, y, w, h));
+  for (const building of neighbors) {
     const { x, y, w, h, height } = building;
     building.footprint = rectangle(x, y, w, h);
     // A single recessed attic stays legible on the wider Eixample roofs.
     if (w >= .24 && height > .19) building.attic = rectangle(x + .035, y + .018, w - .085, h - .036);
   }
-  return { blocks, buildings, trees };
+  return {
+    buildings: neighbors,
+    blocks: blocks.filter((points) => !overlapsGrounds(points[0][0] - cut, points[0][1], block, block)),
+    trees: trees.filter(([x, y]) => !overlapsGrounds(x, y, 0, 0)),
+  };
 }
 
 const city = makeCity();
@@ -337,10 +362,99 @@ function createMapRenderer(ctx) {
     }
   }
 
+  function magicFountain() {
+    const [x, y] = fontMagica;
+    taperedTower(fontMagica, .43, .29, [[.032, .91], [.095, 1]], stone, 24);
+    const water = circle.map(([u, v]) => project([x + .38 * u, y + .246 * v], .097));
+    polygon(water, slate.face, seam, .6);
+
+    // Model one still fountain display, with a central plume and outward fans.
+    for (const [u, v, lift] of [[-.32, -.07, .24], [.32, -.07, .24], [-.17, -.04, .32],
+      [-.055, .035, .43], [.065, .04, .41], [.17, -.04, .32], [-.30, .11, .18], [.30, .11, .18]]) {
+      ctx.beginPath();
+      ctx.moveTo(...project([x + .25 * u, y + .25 * v], .10));
+      ctx.quadraticCurveTo(...project([x + u * .68, y + v * .68], .10 + 2 * lift),
+        ...project([x + u, y + v], .10));
+      ctx.strokeStyle = trim;
+      ctx.lineWidth = lift > .4 ? 1.8 : 1.05;
+      ctx.stroke();
+    }
+  }
+
+  function stadium() {
+    const [x, y] = campNou;
+    // Turn the pitch across the Eixample axes, with its north end inland.
+    const pitchPoint = (u, v) => [x + .82 * u + .57 * v, y - .57 * u + .82 * v];
+    const ring = (rx, ry) => circle.map(([u, v]) => pitchPoint(u * rx, v * ry));
+    buildingSlab(ring(.63, .435), slate, .10, .035);
+    slab(ring(.67, .47), lilac.roof, .31, lilac.face, lilac.face, seam, .10);
+    const opening = ring(.608, .412).map((point) => project(point, .31));
+    polygon(opening, stone.face, seam, .65);
+    // The near rim hides anything below it, including the recessed pitch.
+    ctx.save();
+    ctx.clip();
+    polygon(ring(.55, .35).map((point) => project(point, .245)), lilac.face, stone.roof, .85);
+    polygon(ring(.46, .28).map((point) => project(point, .19)), slate.face, seam, .7);
+    const pitch = rectangle(-.335, -.176, .67, .352).map(([u, v]) => pitchPoint(u, v));
+    polygon(pitch.map((point) => project(point, .165)), slate.shadow, trim, .8);
+    line([pitchPoint(0, -.176), pitchPoint(0, .176)], trim, .7, .165);
+    polygon(ring(.053, .053).map((point) => project(point, .165)), null, trim, .55);
+    for (const end of [-1, 1]) {
+      line([[.335, -.086], [.25, -.086], [.25, .086], [.335, .086]].map(([u, v]) => pitchPoint(end * u, v)), seam, .65, .165);
+    }
+    ctx.restore();
+  }
+
+  function guellTerrace() {
+    const [x, y] = parkGuell;
+    taperedTower(parkGuell, .56, .46, [[.032, 1], [.085, .96]], lilac, 24);
+
+    // Nature Square sits on the colonnade, with the stair and gatehouses below.
+    const bench = Array.from({ length: 25 }, (_, i) => {
+      const t = i / 24;
+      return [x - .46 + .92 * t, y + .035 + .061 * Math.cos(6 * Math.PI * t)];
+    });
+    buildingSlab(rectangle(x - .40, y - .19, .80, .14), slate, .295, .085);
+    for (let i = 0; i < 7; i++) {
+      const [cx, cy] = bench[i * 4];
+      raisedLine([[cx, cy - .035, .08], [cx, cy - .055, .30]], stone.roof, 2.9);
+    }
+    const terrace = [[x - .46, y - .23], [x + .46, y - .23], ...bench.toReversed()];
+    buildingSlab(terrace, stone, .34, .285);
+    line(bench, trim, 1.65, .36);
+    for (let i = 0; i < 3; i++) {
+      buildingSlab(rectangle(x - .16 + i * .015, y + .09, .32 - i * .03, .32 - i * .075), stone, .105 + i * .045, .082);
+    }
+    for (const [dx, tall] of [[-.33, true], [.33, false]]) {
+      const lodge = [x + dx, y + .30];
+      buildingSlab(rectangle(lodge[0] - .102, lodge[1] - .073, .204, .146), stone, .235, .085);
+      taperedTower(lodge, .135, .106, [[.23, 1], [.315, .85], [.365, .31]], lilac, 10);
+      if (tall) {
+        taperedTower(lodge, .052, .045, [[.345, 1], [.48, .74], [.51, 1.05], [.56, .26]], slate, 8);
+        raisedLine([[lodge[0], lodge[1], .55], [lodge[0], lodge[1], .635]], trim, 1.15);
+        line([[lodge[0] - .031, lodge[1]], [lodge[0] + .031, lodge[1]]], trim, 1.1, .61);
+      }
+    }
+  }
+
+  function threeChimneys() {
+    const [x, y] = tresXemeneies;
+    buildingSlab(rectangle(x - .47, y - .18, .94, .39), lilac, .075, .028);
+    for (const dx of [.29, .01, -.31]) {
+      const shaft = [x + dx, y - .055 * dx];
+      // Each stack rises from its own tall boiler house and ends in a metal tip.
+      buildingSlab(rectangle(shaft[0] - .115, shaft[1] - .105, .23, .21), slate, .77, .075);
+      taperedTower(shaft, .072, .071, [[.77, 1.10], [1.48, .87]], stone, 10);
+      taperedTower(shaft, .061, .061, [[1.48, 1], [1.645, 1]], slate, 10);
+    }
+    buildingSlab(rectangle(x - .45, y + .11, .90, .14), slate, .225, .075);
+  }
+
   const landmarks = [
     [sagrada, basilica], [glories, gloriesTower], [hotelArts, () => portTower(hotelArts, true)], [mapfre, () => portTower(mapfre, false)],
     ...venetianTowers.map((point) => [point, () => venetianTower(point)]),
     [olympicTower, olympicMast], [collserola, collserolaMast], [arc, triumphalArch], [colom, colomMonument], [hotelW, sailHotel],
+    [fontMagica, magicFountain], [campNou, stadium], [parkGuell, guellTerrace], [tresXemeneies, threeChimneys],
   ];
   const buildings = [...city.buildings, ...landmarks.map(([[x, y], draw]) => ({ x, y, draw }))];
   buildings.sort((a, b) => (a.x - b.x) * depthX + (a.y - b.y) * depthY);

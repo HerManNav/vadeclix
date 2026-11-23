@@ -8,6 +8,12 @@ Use Node.js 24 or later. From the project folder, run `npm start` and open `http
 
 `PORT` overrides port 3000. `BIND_HOST` overrides the loopback address. `CALLBACK_DB_PATH` overrides `data/callbacks.sqlite`. Relative paths resolve from the working directory. `:memory:` is available for disposable test servers. Configure `PUBLIC_ORIGIN` to the public HTTPS origin when running behind a reverse proxy.
 
+## Mobile layout and hosting
+
+All visitors load the same page and stylesheet. The viewport tag and CSS media queries adapt the layout in the browser. At narrow widths, the hero map moves below the introduction and the contact section switches to one column. This works on static hosting and with the Node server.
+
+Cloudflare Pages can serve the site assets from `public/`. Use that directory as the static build output. A static Pages deployment serves the layout and map. To receive callbacks with the current code, run the Node app on a Node.js 24+ host with persistent private storage. Cloudflare can proxy that host. One Cloudflare-native option is to adapt `POST /solicitudes` to a Pages Function or Worker, use D1 for storage, and update the private CSV export workflow. [Cloudflare Pages static HTML](https://developers.cloudflare.com/pages/framework-guides/deploy-anything/) · [Cloudflare proxy](https://developers.cloudflare.com/dns/proxy-status/) · [Pages Functions](https://developers.cloudflare.com/pages/functions/) · [Cloudflare D1](https://developers.cloudflare.com/d1/)
+
 ## Where to make changes
 
 | File | Responsibility |
@@ -37,7 +43,20 @@ After renderer changes, run the rotation regression in `test/assets.spec.mjs`. I
 
 The current map uses three matte violet materials across neighborhood buildings and landmarks. Each material defines a shaded wall, a lit wall and a roof. A shared outline, recessed attics on wider buildings and sparse façade bands keep detail readable at phone size.
 
-The local Git tag `map-before-style-study` preserves the previous animated map and its matching static illustration, including the flicker fixes. Run this command from the repository root to switch the map back while keeping other site changes.
+### Landmark placement
+
+Scene x increases northeast along the Eixample and scene y increases toward the sea. The two outer sites use compressed distances to fit the tile. The coordinates below are approximate reference points for maintaining their relationship to the existing landmarks.
+
+| Landmark | Latitude, longitude | Scene location and identifying features |
+| --- | --- | --- |
+| Font Màgica de Montjuïc | 41.3712, 2.1517 | `[-4.07, .76]` on the axis through the Venetian Towers, toward Montjuïc. A low oval basin surrounds a fan of fixed water jets. [Barcelona Bus Turístic](https://www.barcelonabusturistic.cat/es/fuente-magica-de-montjuic) |
+| Camp Nou | 41.3809, 2.1228 | `[-4.78, -1.48]` in western Les Corts, inland from Plaça Espanya. The open bowl and recessed pitch represent the stadium independently of its renovation phase. [Barcelona Bus Turístic](https://www.barcelonabusturistic.cat/es/camp-nou) |
+| Park Güell | 41.4145, 2.1527 | `[.30, -2.40]` in the hills inland from the Sagrada Família. The wavy bench sits above the colonnade, with steps and two gatehouses below. [Barcelona Bus Turístic](https://www.barcelonabusturistic.cat/en/park-guell) · [Official park guide](https://parkguell.barcelona/en/park-guell/emblematic-features/hypostyle-room) |
+| Les Tres Xemeneies | 41.4269, 2.2350 | `[5.02, .50]` at the northeastern end of the shoreline, representing the Sant Adrià de Besòs–Badalona waterfront beyond the river mouth. Three boiler houses support equal-height stacks alongside a low turbine hall. [Diputació de Barcelona heritage inventory](https://patrimonicultural.diba.cat/print/pdf/node/87050) |
+
+The generator reserves the four footprints after placing the seeded neighborhoods. This keeps the surrounding streets stable when the new monuments are edited. Regenerate the WebP after changing the geometry and run the localized visual comparisons in `test/assets.spec.mjs`.
+
+The Git tag `map-before-style-study` preserves the previous animated map and its matching static illustration, including the flicker fixes. Run this command from the repository root to switch the map back while keeping other site changes.
 
 ```powershell
 git restore --source=map-before-style-study -- public/city-map.js public/assets/barcelona.webp
@@ -85,7 +104,7 @@ Both suites use disposable databases and fictitious callbacks. Playwright starts
 | Suite | Behavior covered |
 | --- | --- |
 | `test/callbacks.test.mjs` | Callback field boundaries, normalization, HTTP method and origin policy, request size, response types, no-JavaScript errors, concurrent submissions, persistence after restart, older SQLite schemas and spreadsheet-safe exports. |
-| `test/site.spec.mjs` | Spanish copy and plan terms, navigation and legal headings, contact form and network retry, no-JavaScript fallback, FAQ, cookie consent and footer, motion and card hover, 320–1440 px layout and automated WCAG checks. |
+| `test/site.spec.mjs` | Spanish copy and plan terms, navigation and legal headings, contact form and network retry, no-JavaScript fallback, FAQ, cookie consent and footer, motion and card hover, 320–1440 px layout including the hero map breakpoint, and automated WCAG checks. |
 | `test/interactions.spec.mjs` | Rapid plan switches, keyboard focus and form highlight, slide padding and blur, optional-field errors and duplicate-submit prevention, cookie dismissal and no third-party requests during local navigation. |
 | `test/assets.spec.mjs` | Live brand placements, visual agreement between SVG and GIF, agreement between the canvas map and its WebP fallback, missing renderer and runtime reduced-motion changes. |
 

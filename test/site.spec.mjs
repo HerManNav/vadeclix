@@ -344,7 +344,7 @@ test('passes automated WCAG checks on the landing page and legal page', async ({
 
 test('fits narrow phones, tablets and desktop without overflow or a displaced logo', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'This test sets every viewport explicitly.');
-  for (const width of [320, 360, 390, 600, 672, 673, 720, 721, 768, 820, 1024, 1440]) {
+  for (const width of [320, 360, 390, 600, 672, 673, 720, 721, 768, 769, 820, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready);
@@ -353,11 +353,20 @@ test('fits narrow phones, tablets and desktop without overflow or a displaced lo
       const nav = document.querySelector('.site-nav').getBoundingClientRect();
       const card = document.querySelector('#plan-mensual .price-card').getBoundingClientRect();
       const period = document.querySelector('#plan-mensual .price span').getBoundingClientRect();
-      return { center: logo.left + logo.width / 2, gap: nav.left - logo.right, scrollWidth: document.documentElement.scrollWidth, priceClearance: card.right - period.right };
+      const intro = document.querySelector('.hero-copy').getBoundingClientRect();
+      const map = document.querySelector('.hero-art').getBoundingClientRect();
+      return {
+        center: logo.left + logo.width / 2,
+        gap: nav.left - logo.right,
+        scrollWidth: document.documentElement.scrollWidth,
+        priceClearance: card.right - period.right,
+        mapBelowIntro: map.top >= intro.bottom,
+      };
     });
     expect(layout.scrollWidth, `${width}px overflow`).toBe(width);
     expect(layout.center, `${width}px logo center`).toBeCloseTo(width / 2, 0);
     expect(layout.gap, `${width}px nav spacing`).toBeGreaterThanOrEqual(4);
     expect(layout.priceClearance, `${width}px price fits inside its card`).toBeGreaterThan(10);
+    expect(layout.mapBelowIntro, `${width}px hero map placement`).toBe(width <= 768);
   }
 });
