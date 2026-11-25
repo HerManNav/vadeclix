@@ -15,7 +15,9 @@ Open [the contact form](http://127.0.0.1:3175/#contacto) and submit fictitious d
 
 ## Publish from GitHub
 
-Connect the existing `vadeclix` Worker in **Workers & Pages → vadeclix → Settings → Builds**. Select `HerManNav/vadeclix`, production branch `main`, the repository root, build command `npm test` and deploy command `npx wrangler deploy`. Use Node.js 24 or later in the build environment. Cloudflare publishes the assets in `public/` and runs `worker.mjs` for the callback routes. The database ID in `wrangler.jsonc` points to the existing D1 database so GitHub builds retain prior submissions. The first valid callback initializes the table. Wrangler simulates D1 and email delivery locally. [GitHub integration](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/)
+The `vadeclix` Worker is connected to `HerManNav/vadeclix` in **Workers & Pages → vadeclix → Settings → Builds**. A push to `main` runs `npm test` and then `npx wrangler deploy` from the repository root with `NODE_VERSION=24`. Preview builds are disabled. Check the resulting version in **Deployments**, then open the [Worker site](https://vadeclix.ge-najim.workers.dev/). [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)
+
+Cloudflare publishes the assets in `public/` and runs `worker.mjs` for the callback routes. The database ID in `wrangler.jsonc` points to the existing D1 database so GitHub builds retain prior submissions. The first valid callback initializes the table. Wrangler simulates D1 and email delivery locally.
 
 ## Run the standalone Node server
 
