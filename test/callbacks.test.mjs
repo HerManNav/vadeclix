@@ -7,10 +7,23 @@ import { spawnSync } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { createWebsite } from '../server.mjs';
-import { openCallbacks, validateCallback, writeCallbackCsv } from '../src/callbacks.mjs';
+import { openCallbacks, writeCallbackCsv } from '../src/callbacks.mjs';
+import { validateCallback } from '../src/validate-callback.mjs';
+import { madridTimestamp } from '../src/callback-schema.mjs';
 
 const valid = { name: 'María Ruiz', phone: '+34 (623) 055-696', email: 'Maria+web@EXAMPLE.COM' };
 const params = (fields) => new URLSearchParams(fields);
+
+test('formats callback timestamps in Madrid through the autumn clock change', () => {
+  for (const [utc, expected] of [
+    ['2026-11-25T20:47:52.089Z', '2026-11-25T21:47:52.089+01:00'],
+    ['2026-10-25T00:30:00.123Z', '2026-10-25T02:30:00.123+02:00'],
+    ['2026-10-25T01:30:00.123Z', '2026-10-25T02:30:00.123+01:00'],
+  ]) {
+    assert.equal(madridTimestamp(new Date(utc)), expected);
+    assert.equal(new Date(expected).toISOString(), utc);
+  }
+});
 
 async function startWebsite(t, options) {
   const server = createWebsite({ dbPath: ':memory:', publicOrigin: null, ...options });
@@ -188,12 +201,12 @@ test('stores callbacks durably, including simultaneous submissions and native fo
   for (const response of responses) {
     assert.equal(response.status, 201);
     assert.equal(response.headers.get('cache-control'), 'no-store');
-    assert.match((await response.json()).message, /Solicitud recibida/u);
+    assert.equal((await response.json()).message, 'Solicitud recibida. Nos pondremos en contacto contigo próximamente.');
   }
   const native = await fetch(`${base}/solicitudes`, { method: 'POST', body: params(valid), redirect: 'manual' });
   assert.equal(native.status, 303);
   assert.equal(native.headers.get('location'), '/solicitud-recibida');
-  assert.match(await (await fetch(base + native.headers.get('location'))).text(), /Te llamaremos/u);
+  assert.match(await (await fetch(base + native.headers.get('location'))).text(), /<h1>Solicitud recibida<\/h1><p>Nos pondremos en contacto contigo próximamente\.<\/p>/u);
   await post(base, { phone: 'bad' });
 
   const db = new DatabaseSync(path, { readOnly: true });
@@ -201,9 +214,9 @@ test('stores callbacks durably, including simultaneous submissions and native fo
     const rows = db.prepare('SELECT * FROM callbacks ORDER BY id').all();
     assert.equal(rows.length, 7);
     assert.equal(new Set(rows.slice(0, 6).map((row) => row.company)).size, 6);
-    assert.deepEqual(Object.keys(rows[0]), ['id', 'created_at', 'name', 'phone', 'sector', 'company', 'comments', 'email']);
-    assert.deepEqual({ ...rows.at(-1), created_at: 'ignored' }, { id: 7, created_at: 'ignored', name: 'María Ruiz', phone: '+34623055696', sector: null, company: null, comments: null, email: 'Maria+web@example.com' });
-    assert.match(rows[0].created_at, /^\d{4}-\d{2}-\d{2}T.+Z$/u);
+    assert.deepEqual(Object.keys(rows[0]), ['id', 'created_at', 'name', 'phone', 'sector', 'company', 'comments', 'email', 'location']);
+    assert.deepEqual({ ...rows.at(-1), created_at: 'ignored' }, { id: 7, created_at: 'ignored', name: 'María Ruiz', phone: '+34623055696', sector: null, company: null, comments: null, email: 'Maria+web@example.com', location: null });
+    assert.equal(rows[0].created_at, madridTimestamp(new Date(rows[0].created_at)));
   } finally { db.close(); }
 });
 
@@ -222,7 +235,7 @@ test('preserves older databases, exports before migration and accepts old writes
     writeLegacy.run('Núria antigua', '612000001', 'Comercio', 'Tienda', 'Prueba');
     const original = [];
     writeCallbackCsv(path, (row) => original.push(row));
-    assert.ok(original[1].endsWith(',"Núria antigua","612000001","Comercio","Tienda","Prueba",""\r\n'));
+    assert.ok(original[1].endsWith(',"Núria antigua","612000001","Comercio","Tienda","Prueba","",""\r\n'));
 
     const storage = openCallbacks(path);
     try {
@@ -264,14 +277,15 @@ test('exports a spreadsheet-safe CSV and refuses to overwrite an existing export
   const dbPath = join(directory, 'callbacks.sqlite');
   const output = join(directory, 'callbacks.csv');
   const storage = openCallbacks(dbPath);
-  storage.save({ name: 'Elena "López"', phone: '+34623055696', sector: '=1+1', company: '@empresa', comments: 'Primera, línea\nSegunda línea', email: '+elena@example.com' });
+  storage.save({ name: 'Elena "López"', phone: '+34623055696', sector: '=1+1', company: '@empresa', comments: 'Primera, línea\nSegunda línea', email: '+elena@example.com', location: 'Barcelona, ES' });
   storage.save({ name: 'Óscar', phone: '623055696', sector: null, company: null, comments: null, email: 'oscar@example.com' });
   storage.close();
   const rows = [];
   writeCallbackCsv(dbPath, (row) => rows.push(row));
-  assert.equal(rows[0], '\uFEFFfecha_utc,nombre,telefono,sector,empresa,comentarios,correo_electronico\r\n');
-  assert.ok(rows[1].endsWith(`,"Elena ""López""","'+34623055696","'=1+1","'@empresa","Primera, línea\nSegunda línea","'+elena@example.com"\r\n`));
-  assert.ok(rows[2].endsWith(',"Óscar","623055696","","","","oscar@example.com"\r\n'));
+  assert.equal(rows[0], '\uFEFFfecha_utc,nombre,telefono,sector,empresa,comentarios,correo_electronico,ubicacion\r\n');
+  assert.match(rows[1], /^"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z",/u);
+  assert.ok(rows[1].endsWith(`,"Elena ""López""","'+34623055696","'=1+1","'@empresa","Primera, línea\nSegunda línea","'+elena@example.com","Barcelona, ES"\r\n`));
+  assert.ok(rows[2].endsWith(',"Óscar","623055696","","","","oscar@example.com",""\r\n'));
   const exportFile = () => spawnSync(process.execPath, ['scripts/export-callbacks.mjs', output], { env: { ...process.env, CALLBACK_DB_PATH: dbPath }, encoding: 'utf8' });
   assert.equal(exportFile().status, 0);
   assert.equal(readFileSync(output, 'utf8'), rows.join(''));
@@ -289,10 +303,10 @@ test('exports an empty database and protects spreadsheet cells with whitespace o
   const storage = openCallbacks(dbPath);
   try {
     writeCallbackCsv(dbPath, (row) => rows.push(row));
-    assert.deepEqual(rows, ['\uFEFFfecha_utc,nombre,telefono,sector,empresa,comentarios,correo_electronico\r\n']);
+    assert.deepEqual(rows, ['\uFEFFfecha_utc,nombre,telefono,sector,empresa,comentarios,correo_electronico,ubicacion\r\n']);
     storage.save({ name: 'Prueba', phone: '612345678', sector: '  ＋1', company: '＠prueba', comments: '\ttexto', email: 'prueba@example.com' });
   } finally { storage.close(); }
   rows.length = 0;
   writeCallbackCsv(dbPath, (row) => rows.push(row));
-  assert.ok(rows[1].endsWith(`,"Prueba","612345678","'  ＋1","'＠prueba","'\ttexto","prueba@example.com"\r\n`));
+  assert.ok(rows[1].endsWith(`,"Prueba","612345678","'  ＋1","'＠prueba","'\ttexto","prueba@example.com",""\r\n`));
 });

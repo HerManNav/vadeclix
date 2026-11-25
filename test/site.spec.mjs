@@ -158,13 +158,27 @@ test('validates and submits exactly the requested callback fields', async ({ pag
   await form.getByLabel('Nombre del negocio').fill('Tienda de prueba');
   await expect(form.getByLabel('Comentarios')).toHaveAttribute('placeholder', /Cuéntanos un poco más sobre tu negocio/u);
   await form.getByLabel('Comentarios').fill('Llamadme por la tarde.');
+  // Submit from just below the sticky header and check that the confirmation stays in view.
+  await submit.evaluate((button) => {
+    const headerBottom = document.querySelector('.site-header').getBoundingClientRect().bottom;
+    window.scrollBy({ top: button.getBoundingClientRect().top - headerBottom - 32, behavior: 'instant' });
+  });
   const result = page.waitForResponse((response) => response.url().endsWith('/solicitudes') && response.status() === 201);
   await submit.click();
   const body = new URLSearchParams((await result).request().postData());
-  expect(Object.fromEntries(body)).toEqual({ name: 'Núria Soler', phone: '+34 612 345 678', email: 'nuria@example.com', sector: 'Comercio', company: 'Tienda de prueba', comments: 'Llamadme por la tarde.' });
-  await expect(form.getByRole('status')).toHaveText(/Solicitud recibida/u);
-  await expect(name).toHaveValue('');
-  await expect(form.getByLabel('Comentarios')).toBeHidden();
+  const submittedFields = { name: 'Núria Soler', phone: '+34 612 345 678', email: 'nuria@example.com', sector: 'Comercio', company: 'Tienda de prueba', comments: 'Llamadme por la tarde.' };
+  expect(Object.fromEntries(body)).toEqual(submittedFields);
+  const status = form.getByRole('status');
+  await expect(status).toHaveText('Solicitud recibida. Nos pondremos en contacto contigo próximamente.');
+  await expect(status).toHaveAttribute('data-state', 'success');
+  await expect(form.locator('.extra-fields')).not.toHaveAttribute('open');
+  for (const field of Object.keys(submittedFields)) {
+    await expect(form.locator(`[name="${field}"]`)).toHaveValue('');
+  }
+  await expect.poll(() => status.evaluate((message) => {
+    const { top, bottom } = message.getBoundingClientRect();
+    return top >= document.querySelector('.site-header').getBoundingClientRect().bottom && bottom <= window.innerHeight;
+  })).toBe(true);
 });
 
 test('preserves entered data after a network failure and allows a retry', async ({ page }) => {
@@ -209,6 +223,7 @@ test('posts a native callback and shows both prices and the map with JavaScript 
     await submit.click();
     await expect(page).toHaveURL(/\/solicitud-recibida$/u);
     await expect(page.getByRole('heading', { name: 'Solicitud recibida' })).toBeVisible();
+    await expect(page.getByText('Nos pondremos en contacto contigo próximamente.', { exact: true })).toBeVisible();
   } finally { await context.close(); }
 });
 

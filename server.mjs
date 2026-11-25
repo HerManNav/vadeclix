@@ -2,7 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { callbackDatabasePath, openCallbacks, validateCallback } from './src/callbacks.mjs';
+import { callbackDatabasePath, openCallbacks } from './src/callbacks.mjs';
+import { callbackError, confirmationPage, maxBodyBytes, messagePage, receiveCallback, secureHeaders } from './src/callback-http.mjs';
 
 const publicFiles = new URL('./public/', import.meta.url);
 const contentTypes = {
@@ -14,12 +15,6 @@ const contentTypes = {
   webp: 'image/webp',
   woff2: 'font/woff2',
 };
-const secureHeaders = {
-  'Content-Security-Policy': "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'",
-  'Referrer-Policy': 'same-origin',
-  'X-Content-Type-Options': 'nosniff',
-};
-const maxBodyBytes = 16 * 1024;
 
 function send(response, status, type, body, headers = {}) {
   response.writeHead(status, {
@@ -32,26 +27,8 @@ function send(response, status, type, body, headers = {}) {
   response.end(body);
 }
 
-function messagePage(title, message) {
-  return `<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} · vadeclix</title><link rel="stylesheet" href="/styles.css"><link rel="icon" href="/assets/brand.svg" type="image/svg+xml"></head>
-<body><main class="container document"><h1>${title}</h1><p>${message}</p><a class="button button-primary" href="/#contacto">Volver a contacto</a></main></body></html>`;
-}
-
-function callbackError(request, response, status, message, errors) {
-  if (request.headers.accept?.includes('application/json')) {
-    send(response, status, 'application/json; charset=utf-8', JSON.stringify({ message, errors }));
-    return;
-  }
-  const details = errors ? ` ${Object.values(errors).join(' ')}` : '';
-  send(response, status, contentTypes.html, messagePage('Revisa tu solicitud', message + details));
-}
-
-function isSameOrigin(request, publicOrigin) {
-  if (request.headers['sec-fetch-site'] === 'cross-site') return false;
-  if (!request.headers.origin) return true;
-  return request.headers.origin === (publicOrigin ?? `http://${request.headers.host}`);
+function sendReply(response, { status, type, body, headers }) {
+  send(response, status, type, body, headers);
 }
 
 async function readBody(request) {
@@ -68,46 +45,23 @@ async function readBody(request) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-async function handleCallback(request, response, storage, publicOrigin) {
-  if (!isSameOrigin(request, publicOrigin)) {
-    request.resume();
-    return callbackError(request, response, 403, 'Envía la solicitud desde nuestra página de contacto.');
-  }
-  if (request.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/x-www-form-urlencoded') {
-    request.resume();
-    return callbackError(request, response, 415, 'El formato de la solicitud no es válido.');
-  }
-  const tooLarge = () => callbackError(request, response, 413, 'La solicitud es demasiado larga.');
-  if (Number(request.headers['content-length']) > maxBodyBytes) {
-    request.resume();
-    return tooLarge();
-  }
-  const body = await readBody(request);
-  if (body === null) return tooLarge();
-
-  const { values, errors } = validateCallback(new URLSearchParams(body));
-  if (Object.keys(errors).length) {
-    return callbackError(request, response, 422, 'Revisa los campos marcados.', errors);
-  }
-
-  storage.save(values);
-  if (request.headers.accept?.includes('application/json')) {
-    return send(response, 201, 'application/json; charset=utf-8', JSON.stringify({ message: 'Solicitud recibida. Te llamaremos al número que nos has indicado.' }));
-  }
-  return send(response, 303, contentTypes.txt, '', { Location: '/solicitud-recibida' });
-}
-
 async function serve(request, response, storage, publicOrigin) {
   const pathname = new URL(request.url, 'http://localhost').pathname;
   if (pathname === '/solicitudes' && request.method === 'POST') {
-    return handleCallback(request, response, storage, publicOrigin);
+    const result = await receiveCallback({
+      headers: new Headers(request.headers),
+      origin: publicOrigin ?? `http://${request.headers.host}`,
+      readBody: () => readBody(request),
+      save: storage.save,
+    });
+    request.resume();
+    return sendReply(response, result);
   }
   if ((request.method !== 'GET' && request.method !== 'HEAD') || pathname === '/solicitudes') {
     return send(response, 405, contentTypes.txt, 'Método no permitido.', { Allow: pathname === '/solicitudes' ? 'POST' : 'GET, HEAD' });
   }
   if (pathname === '/solicitud-recibida') {
-    const body = messagePage('Solicitud recibida', 'Te llamaremos al número que nos has indicado.');
-    return send(response, 200, contentTypes.html, body);
+    return sendReply(response, confirmationPage());
   }
 
   const file = pathname === '/' ? 'index.html' : pathname === '/legal' ? 'legal.html' : pathname.slice(1);
@@ -130,7 +84,8 @@ export function createWebsite({ dbPath = callbackDatabasePath(), publicOrigin = 
     serve(request, response, storage, publicOrigin).catch((error) => {
       console.error('Request failed:', error.code ?? error.name);
       if (!response.headersSent && !response.destroyed) {
-        callbackError(request, response, 500, 'No hemos podido enviar la solicitud. Inténtalo de nuevo o llámanos.');
+        const result = callbackError(new Headers(request.headers), 500, 'No hemos podido enviar la solicitud. Inténtalo de nuevo o llámanos.');
+        sendReply(response, result);
       }
     });
   });

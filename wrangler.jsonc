@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "vadeclix",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/solicitudes", "/solicitud-recibida"]
+  },
+  "d1_databases": [
+    {
+      "binding": "CALLBACKS",
+      "database_name": "vadeclix-callbacks",
+      "database_id": "c56a768f-c8ea-4a9e-8f6d-35ce02205a3a"
+    }
+  ],
+  "send_email": [
+    { "name": "CALLBACK_EMAIL", "destination_address": "clientes@vadeclix.es" }
+  ]
+}

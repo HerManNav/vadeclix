@@ -1,18 +1,31 @@
 # vadeclix
 
-Spanish marketing site for a Barcelona web design business. Node serves static HTML, CSS and JavaScript and stores callback requests in SQLite. The site has no production package dependencies or third-party browser requests on load.
+Spanish marketing site for a Barcelona web design business. Cloudflare Workers can serve the site and save callback requests in D1. The standalone Node server uses SQLite. The site has no production package dependencies or third-party browser requests on load.
 
-## Run locally
+## Test the Cloudflare deployment locally
 
-Use Node.js 24 or later. From the project folder, run `npm start` and open `http://127.0.0.1:3000`. Stop it with Ctrl+C. Install packages only for browser tests.
+Use Node.js 24 or later and run these commands from the repository root.
+
+```powershell
+npm ci
+npm run preview:cloudflare
+```
+
+Open [the contact form](http://127.0.0.1:3175/#contacto) and submit fictitious details. The form displays “Solicitud recibida” after the database accepts the request. To check the row, open [Local Explorer](http://127.0.0.1:3175/cdn-cgi/local/explorer) and select the D1 database and its `callbacks` table. Wrangler stores the local database under the ignored `.wrangler/` directory and keeps it across preview restarts. [Cloudflare Local Explorer](https://developers.cloudflare.com/workers/local-development/local-explorer/)
+
+## Publish from GitHub
+
+Connect the existing `vadeclix` Worker in **Workers & Pages → vadeclix → Settings → Builds**. Select `HerManNav/vadeclix`, production branch `main`, the repository root, build command `npm test` and deploy command `npx wrangler deploy`. Use Node.js 24 or later in the build environment. Cloudflare publishes the assets in `public/` and runs `worker.mjs` for the callback routes. The database ID in `wrangler.jsonc` points to the existing D1 database so GitHub builds retain prior submissions. The first valid callback initializes the table. Wrangler simulates D1 and email delivery locally. [GitHub integration](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/)
+
+## Run the standalone Node server
+
+Use Node.js 24 or later. From the project folder, run `npm start` and open `http://127.0.0.1:3000`. Stop it with Ctrl+C. The standalone server has no runtime package dependencies.
 
 `PORT` overrides port 3000. `BIND_HOST` overrides the loopback address. `CALLBACK_DB_PATH` overrides `data/callbacks.sqlite`. Relative paths resolve from the working directory. `:memory:` is available for disposable test servers. Configure `PUBLIC_ORIGIN` to the public HTTPS origin when running behind a reverse proxy.
 
 ## Mobile layout and hosting
 
 All visitors load the same page and stylesheet. The viewport tag and CSS media queries adapt the layout in the browser. At narrow widths, the hero map moves below the introduction and the contact section switches to one column. This works on static hosting and with the Node server.
-
-Cloudflare Pages can serve the site assets from `public/`. Use that directory as the static build output. A static Pages deployment serves the layout and map. To receive callbacks with the current code, run the Node app on a Node.js 24+ host with persistent private storage. Cloudflare can proxy that host. One Cloudflare-native option is to adapt `POST /solicitudes` to a Pages Function or Worker, use D1 for storage, and update the private CSV export workflow. [Cloudflare Pages static HTML](https://developers.cloudflare.com/pages/framework-guides/deploy-anything/) · [Cloudflare proxy](https://developers.cloudflare.com/dns/proxy-status/) · [Pages Functions](https://developers.cloudflare.com/pages/functions/) · [Cloudflare D1](https://developers.cloudflare.com/d1/)
 
 ## Where to make changes
 
@@ -26,7 +39,10 @@ Cloudflare Pages can serve the site assets from `public/`. Use that directory as
 | `public/assets/barcelona.webp` | Static map fallback for reduced motion, unavailable JavaScript or failed rendering. If the resting map changes, render `paintCity(canvas, undefined, 1.25)` and export it as WebP at quality `0.87`. |
 | `public/legal.html` | Draft terms, privacy notice and cookie policy. |
 | `server.mjs` | HTTP routes, request limits, native form fallback and static asset serving. |
-| `src/callbacks.mjs` | Validation, transactional SQLite schema upgrade and CSV encoding. |
+| `worker.mjs` and `wrangler.jsonc` | Cloudflare routes, static assets and the D1 binding. |
+| `src/callback-alert.mjs` | Cloudflare Email Sending after a successful D1 insert. |
+| `src/callback-http.mjs` and `src/validate-callback.mjs` | Request handling and validation shared by Node and Cloudflare. |
+| `src/callbacks.mjs` and `src/callback-schema.mjs` | SQLite storage and upgrade, shared D1 schema, and CSV encoding. |
 | `brand-concepts/` | Original logo proposals, including the Trazo and V/X studies. |
 | `public/assets/brand.svg` | Final Fiel V/X logo for the site header, footer, and favicon. Each upper arm and its opposite short leg share one axis. |
 | `brand-assets/vadeclix-fiel.gif` | Square marketing export of the current Fiel mark with transparent corners. |
@@ -78,17 +94,29 @@ The annotated local Git tag `v0.0.1` preserves the original site. The `v0.0.2` t
 
 ## Callback data and export
 
-The form posts to `/solicitudes`. Name, phone and email are required. Sector, business name and comments are optional. The phone can be a WhatsApp number. SQLite adds an internal ID and UTC timestamp, and the server normalizes the phone and email domain. Use the CSV command to access records privately.
+The form posts to `/solicitudes`. Name, phone and email are required. Sector, business name and comments are optional. The phone can be a WhatsApp number. New rows store `created_at` in `Europe/Madrid` with the applicable UTC offset, so Local Explorer shows Barcelona's clock time in both winter and summer. A legacy timestamp ending in `Z` still represents UTC. The nullable `location` column contains the approximate city and two-letter country code Cloudflare reports. It stays empty on loopback, in the standalone Node server, and when Cloudflare provides neither value. The app stores no IP address in the callback row. [Cloudflare request metadata](https://developers.cloudflare.com/workers/runtime-apis/request/#incomingrequestcfproperties)
 
-On first start after the update, the server adds a nullable `email` column in a SQLite transaction. Existing rows retain their values and have blank emails. New requests require email at the HTTP boundary. Older code can continue writing and reading its original columns, including if you temporarily restart the site from `v0.0.1`. Keep the additive column when rolling back the app so collected emails remain available. Back up the database before upgrading.
+After a successful submission, the form clears its fields and closes the optional section. The form panel and submit button briefly flash when the form is in view and reduced motion is off. The confirmation stays steady and visible below the sticky header when the form is in view. Name, phone and email use native browser autocomplete. The browser controls what it saves and suggests based on its settings and profile. The form removes any value stored by the former phone checkbox. Without JavaScript, the server redirects to a confirmation page with the same wording.
 
-Run this command from the same working directory and with the same `CALLBACK_DB_PATH` as the server.
+Export the local Cloudflare test submissions with `npm run export:callbacks:cloudflare -- ./callbacks-test.csv`. After publication, add `--remote` to export from the account’s D1 database using Wrangler authentication. Run both commands from the repository root and keep CSV exports outside `public/`. [Cloudflare D1 CLI](https://developers.cloudflare.com/d1/wrangler-commands/)
+
+On first start after the update, the standalone Node server adds missing `email` and `location` columns in a SQLite transaction. The Worker adds `location` on the first valid submission to an older D1 database. Existing rows retain their values. New requests require email at the HTTP boundary. Older code can continue writing and reading its original columns, including if you temporarily restart the site from `v0.0.1`. Keep the added columns on rollback so collected values remain available. Back up the database before upgrading.
+
+For the standalone Node server, run this command from the same working directory and with the same `CALLBACK_DB_PATH` as the server.
 
 ```powershell
 npm run export:callbacks -- ./callbacks.csv
 ```
 
-The exporter refuses to overwrite an existing file. It produces comma-separated UTF-8 with a BOM for spreadsheet imports. `correo_electronico` is appended after the original columns and stays blank for legacy records. Export works before the first server restart migrates the database. Values that could be interpreted as formulas, including international numbers starting with `+`, are prefixed with an apostrophe in the CSV. Import the phone column as text. Keep exports private and delete them when no longer needed.
+Both exporters refuse to overwrite an existing file and produce comma-separated UTF-8 with a BOM for spreadsheet imports. `fecha_utc` keeps its original UTC format. `ubicacion` follows `correo_electronico`, with empty cells when the database has no value. Export also works before the database acquires the new columns. Values that could be interpreted as formulas, including international numbers starting with `+`, are prefixed with an apostrophe in the CSV. Import the phone column as text. Keep exports private and delete them when no longer needed.
+
+## Callback email alerts
+
+Cloudflare Email Sending requires Cloudflare DNS. Before switching nameservers, copy and check the existing OVH DNS records, including the mail records, so the OVH mailbox can stay in service. Onboard `avisos.vadeclix.es` as an outbound sending domain. Add `clientes@vadeclix.es` as a destination address and confirm the link Cloudflare sends to that inbox. The Worker uses a native `send_email` binding restricted to that destination. [Cloudflare sender setup](https://developers.cloudflare.com/email-service/get-started/send-emails/) · [Destination verification](https://developers.cloudflare.com/email-service/configuration/destination-addresses/)
+
+The Worker sends **Nueva solicitud de contacto** from `formulario@avisos.vadeclix.es` to `clientes@vadeclix.es` in the background after D1 saves the row. The message contains the callback ID. If sending fails, the form stays confirmed and the callback remains in D1. Check Workers logs for `Callback email alert failed` and use the ID to find the record.
+
+With `npm run preview:cloudflare`, Wrangler simulates delivery and logs the message details and local text file. After deploying, submit a fictitious callback and check both the D1 row and the inbox. The standalone Node server saves the request in SQLite. [Cloudflare local mail simulation](https://developers.cloudflare.com/email-service/observability/local-development/sending/)
 
 ## Test
 
@@ -103,9 +131,10 @@ Both suites use disposable databases and fictitious callbacks. Playwright starts
 
 | Suite | Behavior covered |
 | --- | --- |
-| `test/callbacks.test.mjs` | Callback field boundaries, normalization, HTTP method and origin policy, request size, response types, no-JavaScript errors, concurrent submissions, persistence after restart, older SQLite schemas and spreadsheet-safe exports. |
+| `test/callbacks.test.mjs` | Callback field boundaries, normalization, HTTP method and origin policy, request size, response types, no-JavaScript errors, concurrent submissions, persistence after restart, Madrid daylight-saving offsets, older SQLite schemas and spreadsheet-safe exports. |
+| `test/cloudflare.test.mjs` | Worker routing, static headers, request validation, concurrent initialization, native redirects, reported location, legacy upgrades and email alerts after D1 saves. |
 | `test/site.spec.mjs` | Spanish copy and plan terms, navigation and legal headings, contact form and network retry, no-JavaScript fallback, FAQ, cookie consent and footer, motion and card hover, 320–1440 px layout including the hero map breakpoint, and automated WCAG checks. |
-| `test/interactions.spec.mjs` | Rapid plan switches, keyboard focus and form highlight, slide padding and blur, optional-field errors and duplicate-submit prevention, cookie dismissal and no third-party requests during local navigation. |
+| `test/interactions.spec.mjs` | Rapid plan switches, keyboard focus and form highlight, slide padding and blur, optional-field errors, duplicate-submit prevention, native contact autocomplete markup, removal of old phone storage, cookie dismissal and no third-party requests during local navigation. |
 | `test/assets.spec.mjs` | Live brand placements, visual agreement between SVG and GIF, agreement between the canvas map and its WebP fallback, missing renderer and runtime reduced-motion changes. |
 
 When changing the pricing or FAQ, check the same commercial terms in `public/legal.html`. When changing motion, cover both pointer and keyboard navigation with and without reduced motion. Regenerate the WebP if you change the map's resting artwork. Regenerate the marketing GIF when the brand SVG changes. Review the rendered artwork as well as the automated checks.
@@ -115,4 +144,4 @@ When changing the pricing or FAQ, check the same commercial terms in `public/leg
 - Confirm the operator’s legal name, full address, applicable disclosures, hosting providers and retention process. The owner chose to defer the address and omit a tax or registration number from this draft. The callback form opens a conversation. A consumer agreement made entirely through an organized remote sales process can qualify as a distance contract even when both parties are in Barcelona. Review the website disclosure, pre-contractual information and withdrawal process before launch. [Spanish LSSI, Article 10](https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758#a10) · [Spanish consumer law, Articles 92 and 97](https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555#a92)
 - The subscription costs 24.90 € including IVA. New customers get a free month starting at delivery. Delivery usually takes seven days. Cancellation is available at any time and stops the next charge. The one-time price is 99 € including IVA for both direct orders and plan switches. Both include a year of domain and hosting. For switches, that year starts on the switch date and earlier payments do not count toward the price. After the included year, domain renewal is estimated at 10 € plus IVA and hosting is billed separately. vadeclix is the domain holder and OVHcloud is the registrar. Departing customers can request a copy of site files or a domain transfer. Quote applicable fees for each case in advance. [OVHcloud guidance on domain holders](https://docs.ovhcloud.com/en/guides/web-cloud/domains/trade-domain)
 - The privacy draft gives leads a maximum retention of 12 months from receipt, with earlier removal when follow-up is complete. GDPR bases retention on necessity. Set up a regular owner review for the callback database, CSV exports and backups before collecting live data. The local app preserves records for that review. [AEPD storage limitation guidance](https://www.aepd.es/derechos-y-deberes/cumple-tus-deberes/principios)
-- Run behind HTTPS with a persistent private data volume and restricted filesystem access. Keep the database and exports outside the public directory. Set `PUBLIC_ORIGIN`, configure a modest rate limit for `POST /solicitudes` at the reverse proxy, and back up SQLite using an online backup or while the server is stopped.
+- For a standalone Node deployment, run behind HTTPS with a persistent private data volume and restricted filesystem access. Keep the database and exports outside the public directory. Set `PUBLIC_ORIGIN`, configure a modest rate limit for `POST /solicitudes` at the reverse proxy, and back up SQLite using an online backup or while the server is stopped.

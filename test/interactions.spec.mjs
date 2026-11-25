@@ -132,6 +132,70 @@ test('focuses an optional field rejected by the server and sends a corrected cal
   await expect(comments).toHaveValue('');
 });
 
+test('briefly flashes the form panel and submit button on success', async ({ page }) => {
+  await page.goto('/#contacto');
+  await page.getByRole('button', { name: 'Rechazar', exact: true }).click();
+  const form = page.getByRole('form', { name: 'Te llamamos' });
+
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    await page.emulateMedia({ reducedMotion });
+    await form.getByLabel('Nombre', { exact: true }).fill('Prueba de confirmación');
+    await form.getByLabel('Teléfono').fill('612345678');
+    await form.getByLabel('Correo electrónico').fill('confirmacion@example.com');
+
+    const animations = await form.evaluate((element) => new Promise((resolve) => {
+      const status = element.querySelector('[role="status"]');
+      const observer = new MutationObserver(() => {
+        if (status.dataset.state !== 'success' || !status.textContent) return;
+        observer.disconnect();
+        const durations = (target) => target.getAnimations().map((animation) => animation.effect.getComputedTiming().activeDuration);
+        resolve({
+          panel: durations(element),
+          button: durations(element.querySelector('button[type="submit"]')),
+          confirmation: durations(status),
+          fields: [...element.querySelectorAll('input, textarea')].flatMap(durations),
+        });
+      });
+      observer.observe(status, { childList: true });
+      element.requestSubmit();
+    }));
+    expect(animations).toEqual({
+      panel: reducedMotion === 'reduce' ? [] : [560],
+      button: reducedMotion === 'reduce' ? [] : [420],
+      confirmation: [],
+      fields: [],
+    });
+    await expect(form.getByLabel('Correo electrónico')).toHaveValue('');
+  }
+});
+
+test('uses native contact autocomplete and removes old site-stored phone data', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('vadeclix_callback_phone', '+34 600 000 001'));
+  await page.goto('/#contacto');
+  await page.getByRole('button', { name: 'Rechazar', exact: true }).click();
+  const form = page.getByRole('form', { name: 'Te llamamos' });
+  const name = form.getByLabel('Nombre', { exact: true });
+  const phone = form.getByLabel('Teléfono', { exact: true });
+  const email = form.getByLabel('Correo electrónico', { exact: true });
+
+  await expect(form).toHaveAttribute('autocomplete', 'on');
+  await expect(name).toHaveAttribute('autocomplete', 'name');
+  await expect(phone).toHaveAttribute('autocomplete', 'tel');
+  await expect(phone).toHaveAttribute('type', 'tel');
+  await expect(email).toHaveAttribute('autocomplete', 'email');
+  await expect(form.getByRole('checkbox')).toHaveCount(0);
+  await expect(phone).toHaveValue('');
+  expect(await page.evaluate(() => localStorage.getItem('vadeclix_callback_phone'))).toBeNull();
+
+  await name.fill('Prueba de autocompletado');
+  await phone.fill('+34 600 000 001');
+  await email.fill('prueba@example.com');
+  await form.getByRole('button', { name: 'Quiero que me llaméis' }).click();
+  await expect(form.getByRole('status')).toHaveText(/Solicitud recibida/u);
+  await expect(phone).toHaveValue('');
+  expect(await page.evaluate(() => localStorage.getItem('vadeclix_callback_phone'))).toBeNull();
+});
+
 test('prevents duplicate callback submissions while a request is pending', async ({ page }) => {
   await page.goto('/#contacto');
   await page.getByRole('button', { name: 'Rechazar', exact: true }).click();
@@ -153,11 +217,14 @@ test('prevents duplicate callback submissions while a request is pending', async
     await submit.click();
     await expect(submit).toBeDisabled();
     await expect(submit).toHaveText('Enviando…');
+    await expect(submit).toHaveCSS('opacity', '1');
     await expect.poll(() => count).toBe(1);
     await form.evaluate((element) => { element.requestSubmit(); });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     release();
     await expect(form.getByRole('status')).toHaveText(/Solicitud recibida/u);
     await expect(submit).toBeEnabled();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
     expect(count).toBe(1);
   } finally {
     release();

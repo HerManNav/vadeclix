@@ -1,8 +1,10 @@
 node_modules/
 .npm-cache/
 .playwright-browsers/
+/.wrangler/
 data/
 .env
+/.dev.vars*
 test-results/
 playwright-report/
 *.sqlite*

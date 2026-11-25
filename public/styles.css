@@ -174,6 +174,7 @@ details summary svg { flex: none; width: 1rem; height: 1rem; margin-left: auto; 
 details[open] summary svg { transform: rotate(45deg); }
 .extra-fields .field-pair { margin-block: .4rem .85rem; }
 .callback-form .button { width: 100%; }
+.callback-form .button:disabled { opacity: 1; }
 .form-privacy, .form-status { margin-top: .85rem; color: var(--muted); font-size: .875rem; }
 .form-privacy a, .cookie-banner a { text-underline-offset: .18rem; }
 .form-status:empty { margin: 0; }

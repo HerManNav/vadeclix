@@ -51,7 +51,16 @@ function setupCallback() {
   const button = form.querySelector('[type="submit"]');
   const label = button.textContent;
   const status = form.querySelector('.form-status');
+  const extraFields = form.querySelector('.extra-fields');
   const fields = [...form.querySelectorAll('input, textarea')];
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  try {
+    // Remove numbers left by the former remember-phone option.
+    localStorage.removeItem('vadeclix_callback_phone');
+  } catch {
+    // The form still works when browser storage is unavailable.
+  }
 
   function showError(field, message) {
     const description = document.getElementById(`error-${field.name}`);
@@ -79,12 +88,33 @@ function setupCallback() {
         signal: AbortSignal.timeout(12_000),
       });
       const result = await response.json();
-      status.dataset.state = response.ok ? 'success' : 'error';
-      status.textContent = result.message;
       if (response.ok) {
+        const { top, bottom } = form.getBoundingClientRect();
+        const formInView = bottom > 0 && top < window.innerHeight;
         form.reset();
-        form.querySelector('.extra-fields').open = false;
-      } else if (result.errors) {
+        extraFields.open = false;
+        status.dataset.state = 'success';
+        status.textContent = result.message;
+        if (formInView) {
+          const scrollOptions = { block: 'nearest', behavior: 'instant' };
+          if (!reducedMotion.matches) {
+            form.scrollIntoView(scrollOptions);
+            const panelFlash = { backgroundColor: '#4d3968', borderColor: 'var(--accent)' };
+            form.animate([{ ...panelFlash, offset: .18 }, { ...panelFlash, offset: .5 }], { duration: 560 });
+            button.animate([
+              { backgroundColor: '#f1e6ff', offset: .18 },
+              { backgroundColor: '#f1e6ff', offset: .5 },
+            ], { duration: 420 });
+          }
+          // On short screens, keep the confirmation visible after the fields reset.
+          status.scrollIntoView(scrollOptions);
+        }
+        return;
+      }
+
+      status.dataset.state = 'error';
+      status.textContent = result.message;
+      if (result.errors) {
         for (const field of fields) showError(field, result.errors[field.name]);
         const firstInvalid = fields.find((field) => result.errors[field.name]);
         if (firstInvalid) {
