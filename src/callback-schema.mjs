@@ -25,6 +25,6 @@ export function madridTimestamp(date = new Date()) {
   return `${year}-${month}-${day}T${hour}:${minute}:${second}.${fractionalSecond}${timeZoneName.slice(3)}`;
 }
 
-export function callbackParameters({ name, phone, sector, company, comments, email, location = null }) {
-  return [madridTimestamp(), name, phone, sector, company, comments, email, location];
+export function callbackParameters({ name, phone, sector, company, comments, email, location = null, createdAt = madridTimestamp() }) {
+  return [createdAt, name, phone, sector, company, comments, email, location];
 }

@@ -120,7 +120,7 @@ test('upgrades an existing D1 table and records location only from Cloudflare me
   assert.equal(results[1].created_at, '2026-11-25T20:47:52.089Z');
 });
 
-test('sends one private email per saved callback and keeps the row if sending fails', async (t) => {
+test('emails the saved callback details and keeps the row if sending fails', async (t) => {
   const harness = createTestHarness({ workers: [{ configPath: 'wrangler.jsonc' }] });
   t.after(() => harness.close());
   await harness.listen();
@@ -132,20 +132,25 @@ test('sends one private email per saved callback and keeps the row if sending fa
     CALLBACKS,
     CALLBACK_EMAIL: {
       async send(message) {
-        const record = await CALLBACKS.prepare('SELECT id FROM callbacks ORDER BY id DESC LIMIT 1').first();
-        sends.push({ callbackId: record.id, message });
+        const record = await CALLBACKS.prepare('SELECT id, created_at FROM callbacks ORDER BY id DESC LIMIT 1').first();
+        sends.push({ record, message });
         if (record.id === 2) {
           throw Object.assign(new Error('Test sending failure'), { code: 'E_SENDER_DOMAIN_NOT_AVAILABLE' });
         }
       },
     },
   };
-  const fields = { name: 'Prueba aviso', phone: '+34 600 000 043', email: 'avisos@example.com', comments: 'Texto privado de prueba.' };
-  const post = (data, bindings = env) => worker.fetch(new Request('https://vadeclix.example/solicitudes', {
-    method: 'POST',
-    headers: { Accept: 'application/json' },
-    body: new URLSearchParams(data),
-  }), bindings, ctx);
+  const contact = { name: 'Prueba aviso', phone: '+34 600 000 043', email: 'avisos@example.com' };
+  const fields = { ...contact, sector: 'Comercio', company: 'Negocio de prueba', comments: 'Texto <de prueba> & con saltos.\nSegunda línea.' };
+  function post(data, bindings = env, cf) {
+    const request = new Request('https://vadeclix.example/solicitudes', {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      body: new URLSearchParams(data),
+    });
+    Object.defineProperty(request, 'cf', { value: cf });
+    return worker.fetch(request, bindings, ctx);
+  }
 
   const errors = t.mock.method(console, 'error', () => {});
 
@@ -155,7 +160,7 @@ test('sends one private email per saved callback and keeps the row if sending fa
   assert.equal(background.length, 0);
   assert.equal(sends.length, 0);
 
-  assert.equal((await post(fields)).status, 201);
+  assert.equal((await post(fields, env, { city: 'Barcelona', country: 'ES' })).status, 201);
   assert.equal(background.length, 1);
   await background[0];
   assert.equal(sends.length, 1);
@@ -164,15 +169,29 @@ test('sends one private email per saved callback and keeps the row if sending fa
     from: { email: 'formulario@avisos.vadeclix.es', name: 'vadeclix' },
     to: 'clientes@vadeclix.es',
     subject: 'Nueva solicitud de contacto',
-    text: 'Has recibido una nueva solicitud de contacto en vadeclix.\n\nConsulta la solicitud n.º 1 en la tabla callbacks de Cloudflare D1.',
+    text: [
+      'Solicitud n.º 1',
+      `Fecha (hora de Barcelona): ${firstSend.record.created_at.replace('T', ' ')}`,
+      '',
+      'Nombre: Prueba aviso',
+      'Teléfono / WhatsApp: +34600000043',
+      'Correo electrónico: avisos@example.com',
+      'Nombre del negocio: Negocio de prueba',
+      'Sector: Comercio',
+      'Ubicación aproximada: Barcelona, ES',
+      '',
+      'Comentarios:',
+      fields.comments,
+    ].join('\n'),
   });
-  assert.equal(firstSend.callbackId, 1);
+  assert.equal(firstSend.record.id, 1);
 
-  assert.equal((await post(fields)).status, 201);
+  assert.equal((await post(contact)).status, 201);
   assert.equal(background.length, 2);
   await background[1];
   assert.equal(sends.length, 2);
-  assert.match(sends[1].message.text, /solicitud n.º 2/u);
+  assert.match(sends[1].message.text, /Solicitud n.º 2/u);
+  assert.match(sends[1].message.text, /Nombre del negocio: Sin datos\nSector: Sin datos\nUbicación aproximada: Sin datos\n\nComentarios:\nSin datos$/u);
   assert.equal((await CALLBACKS.prepare('SELECT COUNT(*) AS count FROM callbacks').first()).count, 2);
   assert.deepEqual(errors.mock.calls.at(-1).arguments, [
     'Callback email alert failed', { callbackId: 2, reason: 'E_SENDER_DOMAIN_NOT_AVAILABLE' },

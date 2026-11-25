@@ -17,7 +17,7 @@ Open [the contact form](http://127.0.0.1:3175/#contacto) and submit fictitious d
 
 The `vadeclix` Worker is connected to `HerManNav/vadeclix` in **Workers & Pages → vadeclix → Settings → Builds**. A push to `main` runs `npm test` and then `npx wrangler deploy` from the repository root with `NODE_VERSION=24`. Preview builds are disabled. Check the resulting version in **Deployments**, then open the [Worker site](https://vadeclix.ge-najim.workers.dev/). [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)
 
-Cloudflare publishes the assets in `public/` and runs `worker.mjs` for the callback routes. The database ID in `wrangler.jsonc` points to the existing D1 database so GitHub builds retain prior submissions. The first valid callback initializes the table. Wrangler simulates D1 and email delivery locally.
+The public site is [vadeclix.es](https://vadeclix.es/). Its Custom Domain is managed on the existing Worker's **Domains** tab. Cloudflare publishes the assets in `public/` and runs `worker.mjs` for the callback routes. The database ID in `wrangler.jsonc` points to the existing D1 database so GitHub builds retain prior submissions. The first valid callback initializes the table. Wrangler simulates D1 and email delivery locally.
 
 ## Run the standalone Node server
 
@@ -118,7 +118,7 @@ Both exporters refuse to overwrite an existing file and produce comma-separated 
 
 Cloudflare Email Sending requires Cloudflare DNS. Before switching nameservers, copy and check the existing OVH DNS records, including the mail records, so the OVH mailbox can stay in service. Onboard `avisos.vadeclix.es` as an outbound sending domain. Add `clientes@vadeclix.es` as a destination address and confirm the link Cloudflare sends to that inbox. The Worker uses a native `send_email` binding restricted to that destination. [Cloudflare sender setup](https://developers.cloudflare.com/email-service/get-started/send-emails/) · [Destination verification](https://developers.cloudflare.com/email-service/configuration/destination-addresses/)
 
-The Worker sends **Nueva solicitud de contacto** from `formulario@avisos.vadeclix.es` to `clientes@vadeclix.es` in the background after D1 saves the row. The message contains the callback ID. If sending fails, the form stays confirmed and the callback remains in D1. Check Workers logs for `Callback email alert failed` and use the ID to find the record.
+The Worker sends **Nueva solicitud de contacto** from `formulario@avisos.vadeclix.es` to `clientes@vadeclix.es` in the background after D1 saves the row. The plain-text email includes the callback ID, Barcelona timestamp, contact details, business name, sector, approximate location and comments. Treat these emails as callback records when applying the retention period. If sending fails, the form stays confirmed and the callback remains in D1. Check Workers logs for `Callback email alert failed` and use the ID to find the record.
 
 With `npm run preview:cloudflare`, Wrangler simulates delivery and logs the message details and local text file. After deploying, submit a fictitious callback and check both the D1 row and the inbox. The standalone Node server saves the request in SQLite. [Cloudflare local mail simulation](https://developers.cloudflare.com/email-service/observability/local-development/sending/)
 

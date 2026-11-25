@@ -1,7 +1,7 @@
 import { callbackError, confirmationPage, maxBodyBytes, messagePage, receiveCallback, reply, secureHeaders } from './src/callback-http.mjs';
 import { callbackLocale } from './src/callback-locales.mjs';
 import { sendCallbackAlert } from './src/callback-alert.mjs';
-import { addCallbackLocation, callbackParameters, callbacksSchema, insertCallback } from './src/callback-schema.mjs';
+import { addCallbackLocation, callbackParameters, callbacksSchema, insertCallback, madridTimestamp } from './src/callback-schema.mjs';
 
 function reportedLocation(cf, hostname) {
   if (['127.0.0.1', 'localhost', '[::1]'].includes(hostname)) return null;
@@ -65,10 +65,14 @@ export default {
           origin: url.origin,
           readBody: () => readBody(request.body),
           async save(values) {
-            const location = reportedLocation(request.cf, url.hostname);
-            const [, saved] = await saveCallback(env.CALLBACKS, { ...values, location });
+            const callback = {
+              ...values,
+              location: reportedLocation(request.cf, url.hostname),
+              createdAt: madridTimestamp(),
+            };
+            const [, saved] = await saveCallback(env.CALLBACKS, callback);
             if (env.CALLBACK_EMAIL) {
-              ctx.waitUntil(sendCallbackAlert(env.CALLBACK_EMAIL, saved.meta.last_row_id));
+              ctx.waitUntil(sendCallbackAlert(env.CALLBACK_EMAIL, saved.meta.last_row_id, callback));
             }
           },
         });
