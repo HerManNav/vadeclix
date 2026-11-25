@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Malva de Mar, a neighbourhood florist in Barcelona. Browse our seasonal bouquets and visit the shop.">
+  <meta name="theme-color" content="#f9f6ed">
+  <title>Malva de Mar · Neighbourhood florist</title>
+  <link rel="icon" href="/plantillas/floristeria/malva.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/plantillas/floristeria/floristeria.css">
+  <link rel="stylesheet" href="/language.css">
+  <script src="/language.js" defer></script>
+  <script src="/plantillas/demo-form.js" defer></script>
+</head>
+<body id="inicio">
+  <a class="skip" href="#contenido">Skip to content</a>
+  <header class="masthead wrap">
+    <a href="#inicio" class="wordmark" aria-label="Malva de Mar, home">
+      <img src="/plantillas/floristeria/malva.svg" width="43" height="43" alt="">
+      <span>Malva de Mar</span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#ramos">Bouquets</a>
+      <a href="#taller">The shop</a>
+      <a href="#contacto">Contact</a>
+      <details class="language-menu">
+        <summary aria-label="EN · Change language (English)"><span>EN</span></summary>
+        <div class="language-options">
+          <a href="/plantillas/floristeria" hreflang="es" lang="es">Español</a>
+          <a href="/ca/plantillas/floristeria" hreflang="ca" lang="ca">Català</a>
+          <a href="/en/plantillas/floristeria" hreflang="en" lang="en" aria-current="true">English</a>
+        </div>
+      </details>
+    </nav>
+  </header>
+  <main id="contenido">
+    <section aria-labelledby="portada" class="welcome">
+      <div class="hero wrap">
+        <div class="introduction">
+          <p class="kicker"><span></span>Neighbourhood florist</p>
+          <h1 id="portada">Seasonal<br><em>flowers.</em></h1>
+          <p class="lede">We tie each bouquet by hand in our Barcelona shop, using whatever flowers the season brings.</p>
+          <a class="button" href="#ramos">Browse bouquets <span aria-hidden="true">↓</span></a>
+        </div>
+        <figure class="hero-photo">
+          <img src="/plantillas/floristeria/en-el-mostrador.webp" width="1250" height="1000" alt="The florist gathers roses and dahlias at a wooden counter beside the open shop door." fetchpriority="high">
+        </figure>
+      </div>
+    </section>
+    <section id="ramos" class="collection wrap" aria-labelledby="coleccion">
+      <div class="collection-intro">
+        <div>
+          <p class="kicker"><span></span>Made to order</p>
+          <h2 id="coleccion">Our <em>bouquets</em></h2>
+        </div>
+        <p>We choose our flowers at the market and tie your bouquet on the day you collect it.</p>
+      </div>
+      <div class="products">
+        <article class="product malva">
+          <img src="/plantillas/floristeria/ramo-malva.webp" alt="The florist holds a bouquet of raspberry-coloured dahlias and coral lisianthus in the doorway." width="850" height="680" loading="lazy">
+          <div class="product-label"><h3>Malva bouquet</h3><p>€38</p></div>
+          <p>Seasonal flowers in raspberry and coral with a touch of yellow.</p>
+        </article>
+        <article class="product sol">
+          <img src="/plantillas/floristeria/ramo-de-sol.webp" alt="Yellow roses and daisies wrapped in kraft paper on the workbench." width="720" height="900" loading="lazy">
+          <div class="product-label"><h3>Sunshine bouquet</h3><p>€32</p></div>
+          <p>Long-stemmed yellow roses and little daisies for your vase.</p>
+        </article>
+        <article class="product seco">
+          <img src="/plantillas/floristeria/siempreviva.webp" alt="A small bunch of dried gold and white flowers in a zinc bucket by the door." width="720" height="900" loading="lazy">
+          <div class="product-label"><h3>Everlasting bouquet</h3><p>€26</p></div>
+          <p>A dried bouquet of strawflowers, statice and flax that keeps its golden colour.</p>
+        </article>
+      </div>
+    </section>
+    <section id="taller" class="studio" aria-labelledby="ubicacion">
+      <div class="studio-inner wrap">
+        <div class="studio-photo"><img src="/plantillas/floristeria/escaparate.webp" alt="The florist arranges flowers beneath the awning outside the shop." width="630" height="787" loading="lazy"></div>
+        <div class="address">
+          <p class="kicker"><span></span>Gràcia · Barcelona</p>
+          <h2 id="ubicacion">The <em>shop</em></h2>
+          <p>Drop in to choose individual stems or collect a bouquet we’ve put together for you.</p>
+          <address>
+            <p>Passatge de la Malva, 12<br>08012 Barcelona</p>
+            <p>Tuesday to Saturday<br>10 am–2 pm and 4–7 pm</p>
+            <p class="details"><a href="mailto:taller@malvademar.es">taller@malvademar.es</a>
+              <span class="instagram"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="/assets/icons.svg#instagram"></use></svg><span class="sr-only">Instagram </span>@malvademar.taller</span></p>
+          </address>
+        </div>
+      </div>
+    </section>
+    <section id="contacto" class="contact wrap" aria-labelledby="encargos">
+      <div class="contact-copy">
+        <p class="kicker"><span></span>Orders and enquiries</p>
+        <h2 id="encargos">Which flowers<br><em>would you like?</em></h2>
+        <p>Tell us what you’re looking for and when you need your bouquet.</p>
+      </div>
+      <form data-demo-form>
+        <div class="field-pair">
+          <label>Name<input name="nombre" autocomplete="name" required></label>
+          <label>Email address<input type="email" name="email" autocomplete="email" required></label>
+        </div>
+        <label>Message<textarea name="mensaje" rows="3" required></textarea></label>
+        <button class="button" type="submit" disabled>Try the form <span aria-hidden="true">→</span></button>
+        <p class="demo-note">Demo form. You can try it in your browser.</p>
+        <noscript><p>Enable JavaScript to try the form.</p></noscript>
+        <p data-demo-status role="status"></p>
+      </form>
+    </section>
+  </main>
+  <footer class="footer wrap">
+    <a class="wordmark" href="#inicio"><img width="32" height="32" src="/plantillas/floristeria/malva.svg" alt=""><span>Malva de Mar</span></a>
+  </footer>
+</body>
+</html>

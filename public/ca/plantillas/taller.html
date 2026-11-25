@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ràpid Pespunte, taller de reparació de calçat a Sants. Mitges soles, tapes de taló i arranjaments de cremalleres.">
+  <meta name="theme-color" content="#23251f">
+  <title>Ràpid Pespunte · Reparació de calçat a Sants</title>
+  <link rel="icon" href="/plantillas/taller/marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/plantillas/taller/taller.css">
+  <link rel="stylesheet" href="/language.css">
+  <script src="/language.js" defer></script>
+  <script src="/plantillas/demo-form.js" defer></script>
+</head>
+<body>
+  <a class="salto" href="#inicio">Salta al contingut</a>
+  <header class="cabecera">
+    <a class="firma" href="#inicio" aria-label="Ràpid Pespunte, inici"><img src="/plantillas/taller/marca.svg" alt="" width="38" height="38">Ràpid Pespunte</a>
+    <nav aria-label="Navegació principal">
+      <a href="#arreglos">Arranjaments</a>
+      <a href="#contacto">Contacte</a>
+      <details class="language-menu">
+        <summary aria-label="CA · Canvia l’idioma (català)"><span>CA</span></summary>
+        <div class="language-options">
+          <a href="/plantillas/taller" hreflang="es" lang="es">Español</a>
+          <a href="/ca/plantillas/taller" hreflang="ca" lang="ca" aria-current="true">Català</a>
+          <a href="/en/plantillas/taller" hreflang="en" lang="en">English</a>
+        </div>
+      </details>
+    </nav>
+  </header>
+  <main id="inicio">
+    <section class="portada" aria-labelledby="titulo">
+      <div class="portada-texto">
+        <p class="disciplina">Taller de barri · Sants</p>
+        <h1 id="titulo">Reparem<br>el teu calçat.</h1>
+        <p class="entrada">Porta’ns les sabates amb la sola gastada o aquella motxilla que ja no tanca. Ens ho mirem amb tu al taulell.</p>
+        <a class="enlace-arreglos" href="#arreglos">Veure els arranjaments <span aria-hidden="true">↓</span></a>
+      </div>
+      <img class="portada-foto" src="/plantillas/taller/banco-sants.webp" alt="Una sabatera revisa una sabata al banc de treball, al costat de la polidora i dels prestatges de calçat." width="1440" height="960" fetchpriority="high">
+    </section>
+    <section id="arreglos" class="catalogo" aria-labelledby="titulo-arreglos">
+      <div class="indice">
+        <h2 id="titulo-arreglos">Feines<br> del taller<span>.</span></h2>
+        <p>Aquests són els preus de partida. Quan hàgim vist el material i el desgast, et direm el preu i quan ho pots passar a buscar.</p>
+        <a class="enlace-fino" href="#contacto">Consultar un arranjament <span aria-hidden="true">↘</span></a>
+      </div>
+      <div class="muestrario">
+        <article>
+          <img src="/plantillas/taller/medias-suelas.webp" loading="lazy" width="750" height="500" alt="Mocassí amb la sola cap amunt i una mitja sola de goma estriada acabada de posar.">
+          <div class="ficha">
+            <p class="material">Calçat</p>
+            <h3>Mitges soles de goma</h3>
+            <p>Afegim una capa de goma amb relleu a la part del davant per protegir la sola i recuperar l’adherència.</p>
+            <p class="precio">Des de 18 € <small>/ parell</small></p>
+          </div>
+        </article>
+        <article>
+          <img src="/plantillas/taller/tapas.webp" loading="lazy" width="750" height="500" alt="Dos botins amb tapes de goma noves i les peces gastades damunt la taula.">
+          <div class="ficha">
+            <p class="material">Talons</p>
+            <h3>Canvi de tapes de taló</h3>
+            <p>Retirem les tapes gastades de sabates i botins. Ajustem les noves al contorn de cada taló.</p>
+            <p class="precio">Des de 7 € <small>/ parell</small></p>
+          </div>
+        </article>
+        <article>
+          <img src="/plantillas/taller/cremallera-mochila.webp" loading="lazy" width="750" height="500" alt="Motxilla de lona de color verd blavós amb una cremallera blau marí sobre la taula de cosir.">
+          <div class="ficha">
+            <p class="material">Bosses i motxilles</p>
+            <h3>Canvi de cremallera</h3>
+            <p>Comprovem el cursor abans de canviar tota la cremallera. També repassem costures obertes de bosses i motxilles.</p>
+            <p class="precio">Des de 14 €</p>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section id="contacto" class="contacto" aria-labelledby="titulo-contacto">
+      <div class="visita">
+        <h2 id="titulo-contacto">Passa pel<br>taller<span>.</span></h2>
+        <address>
+          <p>Pasaje del Hilván, 7<br>Sants · 08014 Barcelona</p>
+          <p>De dilluns a divendres<br>De 10 a 14 h i de 16 a 19 h</p>
+          <a href="mailto:hola@rapidpespunte.es">hola@rapidpespunte.es</a>
+          <p class="red"><svg aria-label="Instagram" role="img" width="19" height="19"><use href="/assets/icons.svg#instagram"/></svg> @rapidpespunte.sants</p>
+        </address>
+      </div>
+      <form data-demo-form method="post" aria-labelledby="titulo-consulta">
+        <h3 id="titulo-consulta">Explica’ns què necessites</h3>
+        <div class="pareja">
+          <label>Nom<input name="nombre" type="text" autocomplete="name" required></label>
+          <label>Correu electrònic<input name="email" type="email" autocomplete="email" required></label>
+        </div>
+        <label>Missatge<textarea name="mensaje" rows="3" required></textarea></label>
+        <p class="aviso">Formulari de mostra. Les dades es queden al teu navegador.</p>
+        <button type="submit" disabled>Simular l’enviament <span aria-hidden="true">↗</span></button>
+        <noscript><p>Activa el JavaScript per provar el formulari.</p></noscript>
+        <p data-demo-status role="status"></p>
+      </form>
+    </section>
+  </main>
+  <footer>
+    <a class="firma" href="#inicio" aria-label="Ràpid Pespunte, torna a l’inici"><img src="/plantillas/taller/marca.svg" alt="" width="29" height="29">Ràpid Pespunte</a>
+  </footer>
+</body>
+</html>

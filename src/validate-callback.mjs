@@ -1,12 +1,13 @@
 import { domainToASCII } from 'node:url';
+import { spanish } from './callback-locales.mjs';
 
 const fields = {
-  name: { label: 'un nombre', limit: 100, required: true },
-  phone: { label: 'un teléfono', limit: 40, required: true },
-  email: { label: 'un correo electrónico', limit: 254, required: true },
-  sector: { label: 'un sector', limit: 100 },
-  company: { label: 'un nombre de empresa', limit: 120 },
-  comments: { label: 'un comentario', limit: 1000 },
+  name: { limit: 100, required: true },
+  phone: { limit: 40, required: true },
+  email: { limit: 254, required: true },
+  sector: { limit: 100 },
+  company: { limit: 120 },
+  comments: { limit: 1000 },
 };
 
 function normalizeEmail(value) {
@@ -21,7 +22,7 @@ function normalizeEmail(value) {
   return email.length <= fields.email.limit ? email : null;
 }
 
-export function validateCallback(params) {
+export function validateCallback(params, locale = spanish) {
   const values = {};
   const errors = {};
 
@@ -30,11 +31,11 @@ export function validateCallback(params) {
     const value = raw.trim().normalize('NFC');
     const plainText = field === 'comments' ? value.replace(/[\n\r\t]/gu, '') : value;
     if (params.getAll(field).length > 1) {
-      errors[field] = `Introduce solo ${rule.label}.`;
+      errors[field] = locale.duplicate(locale.fields[field]);
     } else if (!value && rule.required) {
-      errors[field] = `Introduce ${rule.label}.`;
+      errors[field] = locale.required(locale.fields[field]);
     } else if (raw.length > rule.limit || /\p{Cc}/u.test(plainText)) {
-      errors[field] = `Introduce ${rule.label} de hasta ${rule.limit} caracteres válidos.`;
+      errors[field] = locale.invalidText(locale.fields[field], rule.limit);
     } else {
       values[field] = value || null;
     }
@@ -45,14 +46,14 @@ export function validateCallback(params) {
     if (/^(?:[0-9]{9}|\+[1-9][0-9]{7,14})$/u.test(phone)) {
       values.phone = phone;
     } else {
-      errors.phone = 'Introduce un teléfono de 9 cifras o añade el prefijo internacional.';
+      errors.phone = locale.invalidPhone;
     }
   }
 
   if (values.email) {
     const email = normalizeEmail(values.email);
     if (email) values.email = email;
-    else errors.email = 'Introduce un correo electrónico válido.';
+    else errors.email = locale.invalidEmail;
   }
 
   return { values, errors };

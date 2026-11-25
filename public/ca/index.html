@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Disseny web per a petits negocis de Barcelona i rodalia. Un web a mida des de 24,90 € al mes, amb l’IVA inclòs i sense permanència.">
+  <meta name="theme-color" content="#12101a">
+  <title>vadeclix · Disseny web a Barcelona</title>
+  <link rel="icon" href="/assets/brand.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/language.css">
+  <script src="/language.js" defer></script>
+  <script type="module" src="/site.js"></script>
+</head>
+<body id="inicio">
+  <a class="skip-link" href="#contenido">Salta al contingut</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#inicio" aria-label="vadeclix, inici">
+        <img src="/assets/brand.svg" alt="" width="25" height="25">
+        <span>vadeclix</span>
+      </a>
+      <nav class="site-nav" aria-label="Navegació principal">
+        <details class="language-menu">
+          <summary aria-label="CA · Canvia l’idioma (català)"><span>CA</span></summary>
+          <div class="language-options">
+            <a href="/" hreflang="es" lang="es">Español</a>
+            <a href="/ca/" hreflang="ca" lang="ca" aria-current="true">Català</a>
+          </div>
+        </details>
+        <a href="#preguntas"><span class="nav-long">Preguntes freqüents</span><span class="nav-short">Dubtes</span></a>
+        <a class="nav-contact" href="#contacto">Contacte</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <div class="page-slide" data-slide>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="container hero-layout">
+          <div class="hero-copy">
+            <p class="eyebrow hero-kicker"><svg aria-hidden="true"><use href="/assets/icons.svg#pin"/></svg> Barcelona i rodalia</p>
+            <h1 id="hero-title">El teu negoci,<br><em>en línia.</em></h1>
+            <p class="hero-description">Fem un web a mida per al teu negoci.</p>
+            <a class="button button-primary" href="#planes">Veure els plans</a>
+          </div>
+
+          <div class="hero-art" aria-hidden="true">
+            <div class="art-frame">
+              <span class="art-corner top-left"></span><span class="art-corner top-right"></span>
+              <span class="art-corner bottom-left"></span><span class="art-corner bottom-right"></span>
+              <canvas class="city-map" width="720" height="520"></canvas>
+              <img class="map-fallback" src="/assets/barcelona.webp" alt="" width="720" height="520" fetchpriority="high">
+            </div>
+          </div>
+        </div>
+        <div class="hero-end container" aria-hidden="true"><span></span><svg><use href="/assets/icons.svg#chevron"/></svg><span></span></div>
+      </section>
+    </div>
+
+    <div class="page-slide" id="planes" data-slide>
+      <section class="plans" aria-labelledby="plans-title">
+        <div class="container">
+          <div class="section-intro">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-mark"></span> Plans</p>
+              <h2 id="plans-title">Tria el teu pla web</h2>
+            </div>
+          </div>
+
+          <div class="plan-tabs" data-plan-tabs hidden aria-label="Modalitat de pagament">
+            <button type="button" id="tab-mensual" data-plan="mensual">Subscripció mensual</button>
+            <button type="button" id="tab-unico" data-plan="unico">Pagament únic</button>
+          </div>
+          <div class="plan-deck">
+            <div class="plan-grid" id="plan-mensual" data-panel="mensual">
+              <article class="price-card">
+                <h3>Subscripció mensual</h3>
+                <div class="price"><strong>24,90 €</strong><span>/ mes</span></div>
+                <p class="price-tax">IVA inclòs · Sense permanència</p>
+                <p class="promo"><svg aria-hidden="true"><use href="/assets/icons.svg#sparkle"/></svg> Primer mes gratuït per a clients nous</p>
+                <a class="button button-primary" data-plan-interest href="#contacto">M’interessa!</a>
+              </article>
+              <article class="features-card">
+                <h3>Què inclou</h3>
+                <ul class="features">
+                  <li><span class="feature-icon"><svg aria-hidden="true"><use href="/assets/icons.svg#layout"/></svg></span><div><strong>Disseny web a mida</strong><p>Un web pensat per al teu negoci.</p></div></li>
+                  <li><span class="feature-icon"><svg aria-hidden="true"><use href="/assets/icons.svg#globe"/></svg></span><div><strong>Domini i allotjament</strong><p>Ens encarreguem de comprar el domini i de publicar el teu web.</p></div></li>
+                  <li><span class="feature-icon"><svg aria-hidden="true"><use href="/assets/icons.svg#tool"/></svg></span><div><strong>Manteniment web</strong><p>Mantenim el teu web al dia. Pots demanar canvis mentre tinguis la subscripció activa.</p></div></li>
+                  <li><span class="feature-icon"><svg aria-hidden="true"><use href="/assets/icons.svg#instagram"/></svg></span><div><strong>Màrqueting a les xarxes socials</strong><p>Si et cal, dissenyem i actualitzem continguts per a Instagram, Facebook i altres xarxes.</p></div></li>
+                </ul>
+                <p class="setup"><svg aria-hidden="true"><use href="/assets/icons.svg#check"/></svg> 0 € de cost inicial</p>
+              </article>
+            </div>
+
+            <div class="plan-grid" id="plan-unico" data-panel="unico">
+              <article class="price-card">
+                <h3>Pagament únic</h3>
+                <div class="price"><strong>99 €</strong></div>
+                <p class="price-tax">IVA inclòs · Un sol pagament</p>
+                <a class="button button-primary" data-plan-interest href="#contacto">M’interessa!</a>
+              </article>
+              <article class="features-card">
+                <h3>Què inclou</h3>
+                <ul class="features">
+                  <li><span class="feature-icon"><svg aria-hidden="true"><use href="/assets/icons.svg#layout"/></svg></span><div><strong>Disseny web a mida</strong><p>Un web pensat per al teu negoci, en un sol pagament.</p></div></li>
+                  <li><span class="feature-icon"><svg aria-hidden="true"><use href="/assets/icons.svg#globe"/></svg></span><div><strong>Un any en línia</strong><p>Domini i allotjament inclosos durant el primer any.</p></div></li>
+                </ul>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="page-slide" id="ejemplos" data-slide>
+      <section class="examples" id="plantillas" aria-labelledby="examples-title">
+        <div class="container">
+          <div class="section-intro">
+            <div><p class="eyebrow"><span class="eyebrow-mark"></span> Plantilles</p><h2 id="examples-title">Així podria ser el teu web.</h2></div>
+          </div>
+          <div class="example-grid">
+            <a class="example-card" href="/ca/plantillas/floristeria">
+              <figure>
+                <img src="/plantillas/floristeria/portada-ca.webp" alt="" width="900" height="480" loading="lazy">
+                <figcaption><span class="example-type">Floristeria</span><strong>Malva de Mar</strong><span class="example-arrow" aria-hidden="true">→</span></figcaption>
+              </figure>
+            </a>
+            <a class="example-card" href="/ca/plantillas/taller">
+              <figure>
+                <img src="/plantillas/taller/portada-ca.webp" alt="" width="900" height="480" loading="lazy">
+                <figcaption><span class="example-type">Reparació de calçat</span><strong>Ràpid Pespunte</strong><span class="example-arrow" aria-hidden="true">→</span></figcaption>
+              </figure>
+            </a>
+            <a class="example-card" href="/ca/plantillas/hobby">
+              <figure>
+                <img src="/plantillas/hobby/portada-ca.webp" alt="" width="900" height="480" loading="lazy">
+                <figcaption><span class="example-type">Botiga de maquetes</span><strong>Peça Menuda</strong><span class="example-arrow" aria-hidden="true">→</span></figcaption>
+              </figure>
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="page-slide" id="contacto" data-slide>
+      <section class="contact" aria-labelledby="contact-title">
+        <div class="container contact-grid">
+          <div class="contact-copy">
+            <p class="eyebrow"><span class="eyebrow-mark"></span> Contacte</p>
+            <h2 id="contact-title"><em>Parlem-ne!</em></h2>
+            <div class="contact-links">
+              <a href="https://wa.me/34623055696"><span class="contact-icon"><svg aria-hidden="true"><use href="/assets/icons.svg#chat"/></svg></span><span><small>Telèfon / WhatsApp</small><strong>+34 623 055 696</strong></span></a>
+              <a href="mailto:clientes@vadeclix.es"><span class="contact-icon"><svg aria-hidden="true"><use href="/assets/icons.svg#mail"/></svg></span><span><small>Correu electrònic</small><strong>clientes@vadeclix.es</strong></span></a>
+            </div>
+          </div>
+
+          <form class="callback-form" action="/ca/solicitudes" method="post" autocomplete="on" aria-labelledby="callback-title" tabindex="-1">
+            <h3 id="callback-title">Et truquem</h3>
+            <div class="field-pair">
+              <div><label for="callback-name">Nom</label><input id="callback-name" name="name" autocomplete="name" maxlength="100" required aria-describedby="error-name"><span class="field-error" id="error-name" hidden></span></div>
+              <div><label for="callback-phone">Telèfon</label><input id="callback-phone" name="phone" type="tel" autocomplete="tel" maxlength="40" required aria-describedby="error-phone"><span class="field-error" id="error-phone" hidden></span></div>
+            </div>
+            <div class="field-email"><label for="callback-email">Correu electrònic</label><input id="callback-email" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="error-email"><span class="field-error" id="error-email" hidden></span></div>
+            <details class="extra-fields">
+              <summary>Explica’ns-en més <span>(opcional)</span><svg aria-hidden="true"><use href="/assets/icons.svg#plus"/></svg></summary>
+              <div class="field-pair">
+                <div><label for="callback-sector">Sector</label><input id="callback-sector" name="sector" maxlength="100" aria-describedby="error-sector"><span class="field-error" id="error-sector" hidden></span></div>
+                <div><label for="callback-company">Nom del negoci</label><input id="callback-company" name="company" autocomplete="organization" maxlength="120" aria-describedby="error-company"><span class="field-error" id="error-company" hidden></span></div>
+              </div>
+              <label for="callback-comments">Comentaris</label><textarea id="callback-comments" name="comments" rows="3" maxlength="1000" placeholder="Explica’ns una mica més sobre el teu negoci i què t’agradaria mostrar al web." aria-describedby="error-comments"></textarea><span class="field-error" id="error-comments" hidden></span>
+            </details>
+            <button class="button button-primary" type="submit">Vull que em truqueu</button>
+            <p class="form-privacy">Farem servir les teves dades per respondre a la teva sol·licitud. Consulta la <a href="/ca/legal#privacidad">política de privacitat</a>.</p>
+            <p class="form-status" role="status" aria-atomic="true"></p>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <section class="cookie-banner" aria-labelledby="cookie-title" hidden>
+    <h2 id="cookie-title" tabindex="-1">Galetes</h2>
+    <p>Fem servir una galeta per recordar la teva tria. <a href="/ca/legal#cookies">Més informació</a></p>
+    <div class="cookie-actions">
+      <button class="button" type="button" data-cookie-choice="rechazadas">Rebutja</button>
+      <button class="button" type="button" data-cookie-choice="aceptadas">Accepta</button>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="container">
+      <section class="faq" id="preguntas" aria-labelledby="faq-title">
+        <h2 id="faq-title">Preguntes freqüents</h2>
+        <div class="faq-list">
+          <details><summary>Què inclou la subscripció?<svg aria-hidden="true"><use href="/assets/icons.svg#plus"/></svg></summary><p>Per 24,90 € al mes, amb l’IVA inclòs, dissenyem el teu web, registrem el domini i ens encarreguem de l’allotjament i del manteniment. Si et cal, també dissenyem i actualitzem continguts per a Instagram, Facebook i altres xarxes. El cost inicial és de 0 € i el primer mes és gratuït per als clients nous a partir del dia que els lliurem el web.</p></details>
+          <details><summary>Puc demanar canvis al meu web?<svg aria-hidden="true"><use href="/assets/icons.svg#plus"/></svg></summary><p>Sí. Pots demanar actualitzacions en qualsevol moment mentre tinguis la subscripció activa.</p></details>
+          <details><summary>Hi ha cap compromís de permanència?<svg aria-hidden="true"><use href="/assets/icons.svg#plus"/></svg></summary><p>Pots cancel·lar la subscripció quan vulguis. Ja no et cobrarem la mensualitat següent.</p></details>
+          <details><summary>Puc fer un sol pagament?<svg aria-hidden="true"><use href="/assets/icons.svg#plus"/></svg></summary><p>Sí. Per 99 €, amb l’IVA inclòs, tens el disseny del teu web i un any de domini i allotjament.</p></details>
+          <details><summary>Puc passar de la subscripció al pagament únic?<svg aria-hidden="true"><use href="/assets/icons.svg#plus"/></svg></summary><p>Sí, pots fer el canvi en qualsevol moment per 99 €, amb l’IVA inclòs. Les mensualitats anteriors no es descompten. El teu web continuarà en línia durant un any a partir del canvi. Així pots començar amb la subscripció, amb un cost inicial de 0 €, i conservar el web quan ja no et calguin actualitzacions periòdiques.</p></details>
+          <details><summary>Què passa després del primer any?<svg aria-hidden="true"><use href="/assets/icons.svg#plus"/></svg></summary><p>Renovar el domini costa aproximadament 10 € l’any més IVA. Per mantenir el web en línia, l’allotjament es paga a part.</p></details>
+          <details><summary>Em puc endur el web i traslladar el domini?<svg aria-hidden="true"><use href="/assets/icons.svg#plus"/></svg></summary><p>Sí. Si deixes el servei, pots sol·licitar una còpia dels fitxers del teu web i demanar el trasllat del domini. T’indicarem per endavant quins costos s’apliquen al teu cas.</p></details>
+        </div>
+      </section>
+      <div class="footer-main">
+        <div>
+          <a class="brand" href="#inicio" aria-label="vadeclix, torna a l’inici"><img src="/assets/brand.svg" alt="" width="25" height="25"><span>vadeclix</span></a>
+          <p class="footer-location">Barcelona, Espanya</p>
+        </div>
+        <nav class="footer-links" aria-label="Informació legal">
+          <a href="/ca/legal">Termes i condicions</a>
+          <a href="/ca/legal#privacidad">Política de privacitat</a>
+          <button type="button" data-cookie-open hidden>Preferències de galetes</button>
+        </nav>
+        <div class="socials" aria-label="Xarxes socials">
+          <a href="https://www.instagram.com/vadeclix/" aria-label="vadeclix a Instagram"><svg aria-hidden="true"><use href="/assets/icons.svg#instagram"/></svg></a>
+          <span role="img" aria-label="Facebook, properament" title="Facebook, properament"><svg aria-hidden="true"><use href="/assets/icons.svg#facebook"/></svg></span>
+        </div>
+      </div>
+      <p class="copyright">© <span data-year>2026</span> vadeclix</p>
+    </div>
+  </footer>
+</body>
+</html>

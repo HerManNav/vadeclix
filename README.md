@@ -1,6 +1,6 @@
 # vadeclix
 
-Spanish marketing site for a Barcelona web design business. Cloudflare Workers can serve the site and save callback requests in D1. The standalone Node server uses SQLite. The site has no production package dependencies or third-party browser requests on load.
+Spanish and Catalan marketing site for a Barcelona web design business. Cloudflare Workers can serve the site and save callback requests in D1. The standalone Node server uses SQLite. The site has no production package dependencies or third-party browser requests on load.
 
 ## Test the Cloudflare deployment locally
 
@@ -27,13 +27,13 @@ Use Node.js 24 or later. From the project folder, run `npm start` and open `http
 
 ## Mobile layout and hosting
 
-All visitors load the same page and stylesheet. The viewport tag and CSS media queries adapt the layout in the browser. At narrow widths, the hero map moves below the introduction and the contact section switches to one column. This works on static hosting and with the Node server.
+Each language version uses the same responsive layout on desktop and mobile. The viewport tag and CSS media queries adapt the layout in the browser. At narrow widths, the hero map moves below the introduction and the contact section switches to one column. This works on static hosting and with the Node server.
 
 ## Where to make changes
 
 | File | Responsibility |
 | --- | --- |
-| `public/index.html` | Homepage copy, pricing, illustrative template previews, callback fields, FAQ and footer. |
+| `public/index.html` | Homepage copy, pricing, linked template previews, callback fields, FAQ and footer. |
 | `public/styles.css` | Layout, color, typography and responsive and reduced-motion styles. |
 | `public/site.js` | Accessible pricing tabs, callback submission, cookie preferences and lazy map loading. |
 | `public/motion.js` | Layered section transitions, pricing card flip, pointer-reactive dots and callback form highlight. |
@@ -80,7 +80,9 @@ The Git tag `map-before-style-study` preserves the previous animated map and its
 git restore --source=map-before-style-study -- public/city-map.js public/assets/barcelona.webp
 ```
 
-The Plantillas section uses illustrative thumbnails for restaurants, shops and professional services. Replace the relevant figure previews in `public/index.html` when real templates are commissioned.
+The [Spanish gallery](http://127.0.0.1:3000/#plantillas) and [Catalan gallery](http://127.0.0.1:3000/ca/#plantillas) link to the matching language of each fictional shop. The Spanish pages live under `public/`, Catalan under `public/ca/`, and English showcases under `public/en/plantillas/`. Update the sibling HTML files together when editing copy or structure. The main site also has a Catalan legal page and callback flow.
+
+Each showcase shares its assets across languages from `public/plantillas/<slug>/`. The Spanish and Catalan galleries use screenshots named `portada.webp` and `portada-ca.webp`. The URL selects the language, with Spanish at `/`. When a visitor switches languages, `language.js` transfers the vertical scroll position to the next page in the same tab. Reopening a showcase from the gallery starts it in the gallery’s language. The demo contact forms use `demo-form.js` to show a local confirmation without sending or storing entries.
 
 ## Brand exports
 

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ràpid Pespunte, a shoe repair shop in Sants. Rubber half soles, replacement heel tips and zip repairs.">
+  <meta name="theme-color" content="#23251f">
+  <title>Ràpid Pespunte · Shoe repairs in Sants</title>
+  <link rel="icon" href="/plantillas/taller/marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/plantillas/taller/taller.css">
+  <link rel="stylesheet" href="/language.css">
+  <script src="/language.js" defer></script>
+  <script src="/plantillas/demo-form.js" defer></script>
+</head>
+<body>
+  <a class="salto" href="#inicio">Skip to content</a>
+  <header class="cabecera">
+    <a class="firma" href="#inicio" aria-label="Ràpid Pespunte, home"><img src="/plantillas/taller/marca.svg" alt="" width="38" height="38">Ràpid Pespunte</a>
+    <nav aria-label="Main navigation">
+      <a href="#arreglos">Repairs</a>
+      <a href="#contacto">Contact</a>
+      <details class="language-menu">
+        <summary aria-label="EN · Change language (English)"><span>EN</span></summary>
+        <div class="language-options">
+          <a href="/plantillas/taller" hreflang="es" lang="es">Español</a>
+          <a href="/ca/plantillas/taller" hreflang="ca" lang="ca">Català</a>
+          <a href="/en/plantillas/taller" hreflang="en" lang="en" aria-current="true">English</a>
+        </div>
+      </details>
+    </nav>
+  </header>
+  <main id="inicio">
+    <section class="portada" aria-labelledby="titulo">
+      <div class="portada-texto">
+        <p class="disciplina">Neighbourhood cobbler · Sants</p>
+        <h1 id="titulo">We repair<br>your shoes.</h1>
+        <p class="entrada">Bring in the shoes with the worn soles or the backpack that won’t zip up. We’ll take a look together at the counter.</p>
+        <a class="enlace-arreglos" href="#arreglos">Browse repairs <span aria-hidden="true">↓</span></a>
+      </div>
+      <img class="portada-foto" src="/plantillas/taller/banco-sants.webp" alt="A cobbler examines a shoe at the workbench beside the sander and shelves of footwear." width="1440" height="960" fetchpriority="high">
+    </section>
+    <section id="arreglos" class="catalogo" aria-labelledby="titulo-arreglos">
+      <div class="indice">
+        <h2 id="titulo-arreglos">Repairs<br> we offer<span>.</span></h2>
+        <p>These are starting prices. Once we’ve checked the material and the wear, we’ll give you a quote and a collection date.</p>
+        <a class="enlace-fino" href="#contacto">Ask about a repair <span aria-hidden="true">↘</span></a>
+      </div>
+      <div class="muestrario">
+        <article>
+          <img src="/plantillas/taller/medias-suelas.webp" loading="lazy" width="750" height="500" alt="A loafer turned sole-up, showing a newly fitted ribbed rubber half sole.">
+          <div class="ficha">
+            <p class="material">Footwear</p>
+            <h3>Rubber half soles</h3>
+            <p>We fit a layer of textured rubber under the forefoot to protect the sole and restore grip.</p>
+            <p class="precio">From €18 <small>/ pair</small></p>
+          </div>
+        </article>
+        <article>
+          <img src="/plantillas/taller/tapas.webp" loading="lazy" width="750" height="500" alt="Two ankle boots with new rubber heel tips, with the worn pieces beside them on the bench.">
+          <div class="ficha">
+            <p class="material">Heels</p>
+            <h3>Replacement heel tips</h3>
+            <p>We remove the worn tips from shoes and ankle boots, then trim each replacement to fit the heel.</p>
+            <p class="precio">From €7 <small>/ pair</small></p>
+          </div>
+        </article>
+        <article>
+          <img src="/plantillas/taller/cremallera-mochila.webp" loading="lazy" width="750" height="500" alt="A teal canvas backpack with a navy zip on the sewing table.">
+          <div class="ficha">
+            <p class="material">Bags and backpacks</p>
+            <h3>Zip replacement</h3>
+            <p>We check the slider before replacing the whole zip. We also mend split seams on bags and backpacks.</p>
+            <p class="precio">From €14</p>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section id="contacto" class="contacto" aria-labelledby="titulo-contacto">
+      <div class="visita">
+        <h2 id="titulo-contacto">Visit<br>the shop<span>.</span></h2>
+        <address>
+          <p>Pasaje del Hilván, 7<br>Sants · 08014 Barcelona</p>
+          <p>Monday to Friday<br>10 am–2 pm and 4–7 pm</p>
+          <a href="mailto:hola@rapidpespunte.es">hola@rapidpespunte.es</a>
+          <p class="red"><svg aria-label="Instagram" role="img" width="19" height="19"><use href="/assets/icons.svg#instagram"/></svg> @rapidpespunte.sants</p>
+        </address>
+      </div>
+      <form data-demo-form method="post" aria-labelledby="titulo-consulta">
+        <h3 id="titulo-consulta">Tell us what needs fixing</h3>
+        <div class="pareja">
+          <label>Name<input name="nombre" type="text" autocomplete="name" required></label>
+          <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+        </div>
+        <label>Message<textarea name="mensaje" rows="3" required></textarea></label>
+        <p class="aviso">Demo form. Your details stay in your browser.</p>
+        <button type="submit" disabled>Try the form <span aria-hidden="true">↗</span></button>
+        <noscript><p>Enable JavaScript to try the form.</p></noscript>
+        <p data-demo-status role="status"></p>
+      </form>
+    </section>
+  </main>
+  <footer>
+    <a class="firma" href="#inicio" aria-label="Ràpid Pespunte, back to top"><img src="/plantillas/taller/marca.svg" alt="" width="29" height="29">Ràpid Pespunte</a>
+  </footer>
+</body>
+</html>

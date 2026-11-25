@@ -50,6 +50,7 @@ function setupCallback() {
   if (!form) return;
   const button = form.querySelector('[type="submit"]');
   const label = button.textContent;
+  const catalan = document.documentElement.lang === 'ca';
   const status = form.querySelector('.form-status');
   const extraFields = form.querySelector('.extra-fields');
   const fields = [...form.querySelectorAll('input, textarea')];
@@ -75,7 +76,7 @@ function setupCallback() {
     event.preventDefault();
     if (button.disabled) return;
     button.disabled = true;
-    button.textContent = 'Enviando…';
+    button.textContent = catalan ? 'Enviant…' : 'Enviando…';
     status.textContent = '';
     fields.forEach((field) => showError(field));
     const body = new URLSearchParams(new FormData(form));
@@ -125,7 +126,9 @@ function setupCallback() {
       }
     } catch {
       status.dataset.state = 'error';
-      status.textContent = 'No hemos podido confirmar el envío. Inténtalo de nuevo o llámanos.';
+      status.textContent = catalan
+        ? 'No hem pogut confirmar l’enviament. Torna-ho a provar o truca’ns.'
+        : 'No hemos podido confirmar el envío. Inténtalo de nuevo o llámanos.';
     } finally {
       button.disabled = false;
       button.textContent = label;

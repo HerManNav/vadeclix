@@ -101,7 +101,7 @@ test('keeps keyboard-focused content clear during the slide transition and leave
   await expect(plans).toHaveCSS('transform', 'none');
   await interest.blur();
   await expect(plans).toHaveCSS('filter', /^blur\(/u);
-  await expect(templates.locator('figcaption')).toHaveText(['Restauración', 'Comercio local', 'Servicios profesionales']);
+  await expect(templates.locator('.example-type')).toHaveText(['Floristería', 'Reparación de calzado', 'Tienda de maquetas']);
 });
 
 test('focuses an optional field rejected by the server and sends a corrected callback', async ({ page }) => {

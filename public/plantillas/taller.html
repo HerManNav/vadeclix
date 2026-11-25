@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ràpid Pespunte, taller de reparación de calzado en Sants. Medias suelas, tapas y arreglos de cremalleras.">
+  <meta name="theme-color" content="#23251f">
+  <title>Ràpid Pespunte · Reparación de calzado en Sants</title>
+  <link rel="icon" href="/plantillas/taller/marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/plantillas/taller/taller.css">
+  <link rel="stylesheet" href="/language.css">
+  <script src="/language.js" defer></script>
+  <script src="/plantillas/demo-form.js" defer></script>
+</head>
+<body>
+  <a class="salto" href="#inicio">Saltar al contenido</a>
+  <header class="cabecera">
+    <a class="firma" href="#inicio" aria-label="Ràpid Pespunte, inicio"><img src="/plantillas/taller/marca.svg" alt="" width="38" height="38">Ràpid Pespunte</a>
+    <nav aria-label="Navegación principal">
+      <a href="#arreglos">Arreglos</a>
+      <a href="#contacto">Contacto</a>
+      <details class="language-menu">
+        <summary aria-label="ES · Cambiar idioma (español)"><span>ES</span></summary>
+        <div class="language-options">
+          <a href="/plantillas/taller" hreflang="es" lang="es" aria-current="true">Español</a>
+          <a href="/ca/plantillas/taller" hreflang="ca" lang="ca">Català</a>
+          <a href="/en/plantillas/taller" hreflang="en" lang="en">English</a>
+        </div>
+      </details>
+    </nav>
+  </header>
+  <main id="inicio">
+    <section class="portada" aria-labelledby="titulo">
+      <div class="portada-texto">
+        <p class="disciplina">Taller de barrio · Sants</p>
+        <h1 id="titulo">Reparamos<br>tu calzado.</h1>
+        <p class="entrada">Tráenos los zapatos con la suela gastada o esa mochila que ya no cierra. Los revisamos contigo en el mostrador.</p>
+        <a class="enlace-arreglos" href="#arreglos">Ver los arreglos <span aria-hidden="true">↓</span></a>
+      </div>
+      <img class="portada-foto" src="/plantillas/taller/banco-sants.webp" alt="Una zapatera revisa un zapato en el banco del taller, junto a la lijadora y las estanterías de calzado." width="1440" height="960" fetchpriority="high">
+    </section>
+    <section id="arreglos" class="catalogo" aria-labelledby="titulo-arreglos">
+      <div class="indice">
+        <h2 id="titulo-arreglos">Arreglos<br> del taller<span>.</span></h2>
+        <p>Estos son los precios de partida. Al ver el desgaste y el material, te damos un presupuesto y una fecha de recogida.</p>
+        <a class="enlace-fino" href="#contacto">Preguntar por un arreglo <span aria-hidden="true">↘</span></a>
+      </div>
+      <div class="muestrario">
+        <article>
+          <img src="/plantillas/taller/medias-suelas.webp" loading="lazy" width="750" height="500" alt="Mocasín boca arriba con una media suela de goma estriada recién colocada.">
+          <div class="ficha">
+            <p class="material">Calzado</p>
+            <h3>Medias suelas de goma</h3>
+            <p>Añadimos una capa de goma con dibujo en la parte delantera para proteger la suela y recuperar el agarre.</p>
+            <p class="precio">Desde 18 € <small>/ par</small></p>
+          </div>
+        </article>
+        <article>
+          <img src="/plantillas/taller/tapas.webp" loading="lazy" width="750" height="500" alt="Dos botines con tapas de goma nuevas y las piezas gastadas sobre la mesa.">
+          <div class="ficha">
+            <p class="material">Tacones</p>
+            <h3>Cambio de tapas</h3>
+            <p>Retiramos las tapas gastadas de zapatos y botines. Ajustamos las nuevas al contorno de cada tacón.</p>
+            <p class="precio">Desde 7 € <small>/ par</small></p>
+          </div>
+        </article>
+        <article>
+          <img src="/plantillas/taller/cremallera-mochila.webp" loading="lazy" width="750" height="500" alt="Mochila de lona verde azulada con una cremallera azul marino sobre la mesa de costura.">
+          <div class="ficha">
+            <p class="material">Bolsos y mochilas</p>
+            <h3>Cambio de cremallera</h3>
+            <p>Comprobamos el cursor antes de cambiar toda la cremallera. También reparamos costuras abiertas en bolsos y mochilas.</p>
+            <p class="precio">Desde 14 €</p>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section id="contacto" class="contacto" aria-labelledby="titulo-contacto">
+      <div class="visita">
+        <h2 id="titulo-contacto">Pasa por<br>el taller<span>.</span></h2>
+        <address>
+          <p>Pasaje del Hilván, 7<br>Sants · 08014 Barcelona</p>
+          <p>Lunes a viernes<br>10–14 h y 16–19 h</p>
+          <a href="mailto:hola@rapidpespunte.es">hola@rapidpespunte.es</a>
+          <p class="red"><svg aria-label="Instagram" role="img" width="19" height="19"><use href="/assets/icons.svg#instagram"/></svg> @rapidpespunte.sants</p>
+        </address>
+      </div>
+      <form data-demo-form method="post" aria-labelledby="titulo-consulta">
+        <h3 id="titulo-consulta">Cuéntanos qué necesitas</h3>
+        <div class="pareja">
+          <label>Nombre<input name="nombre" type="text" autocomplete="name" required></label>
+          <label>Correo electrónico<input name="email" type="email" autocomplete="email" required></label>
+        </div>
+        <label>Mensaje<textarea name="mensaje" rows="3" required></textarea></label>
+        <p class="aviso">Formulario de muestra. Los datos se quedan en tu navegador.</p>
+        <button type="submit" disabled>Simular envío <span aria-hidden="true">↗</span></button>
+        <noscript><p>Activa JavaScript para probar el formulario.</p></noscript>
+        <p data-demo-status role="status"></p>
+      </form>
+    </section>
+  </main>
+  <footer>
+    <a class="firma" href="#inicio" aria-label="Ràpid Pespunte, volver al inicio"><img src="/plantillas/taller/marca.svg" alt="" width="29" height="29">Ràpid Pespunte</a>
+  </footer>
+</body>
+</html>

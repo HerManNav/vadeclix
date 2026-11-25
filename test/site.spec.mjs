@@ -348,8 +348,121 @@ test('uses the static fallback and native anchor scrolling with reduced motion',
   await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
 });
 
-test('passes automated WCAG checks on the landing page and legal page', async ({ page }) => {
-  for (const url of ['/', '/legal']) {
+test('opens each Plantillas demo, tries the form locally, and returns to the gallery', async ({ page, baseURL }) => {
+  await page.goto('/#plantillas');
+  await dismissCookies(page);
+  for (const [slug, brand] of [['floristeria', 'Malva de Mar'], ['taller', 'Ràpid Pespunte'], ['hobby', 'Peça Menuda']]) {
+    const path = `/plantillas/${slug}`;
+    const card = page.locator(`#plantillas a[href="${path}"]`);
+    await expect(card).toContainText(brand);
+    await card.click();
+    await expect(page).toHaveURL(new URL(path, baseURL).href);
+    await expect(page).toHaveTitle(new RegExp(brand, 'u'));
+    await expect(page.locator('a[href="/#plantillas"]')).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const form = page.locator('[data-demo-form]');
+    const submit = form.getByRole('button');
+    await submit.click();
+    await expect(form.locator('input[name="nombre"]')).toBeFocused();
+    await form.locator('[name="nombre"]').fill('Ana de prueba');
+    await form.locator('[name="email"]').fill('ana@example.com');
+    await form.locator('[name="mensaje"]').fill('Consulta ficticia para probar la plantilla.');
+    const submissions = [];
+    const observe = (request) => {
+      if (request.isNavigationRequest() || request.method() !== 'GET' || ['fetch', 'xhr'].includes(request.resourceType())) {
+        submissions.push(request.url());
+      }
+    };
+    page.on('request', observe);
+    await submit.click();
+    await expect(form.getByRole('status')).toContainText('Prueba completada');
+    expect(submissions).toEqual([]);
+    page.off('request', observe);
+    await page.goBack();
+    await expect(page).toHaveURL(new URL('/#plantillas', baseURL).href);
+    await expect(card).toBeVisible();
+  }
+});
+
+test('inherits the gallery language and keeps each showcase switch local across Back', async ({ page }) => {
+  await page.goto('/#plantillas');
+  await dismissCookies(page);
+  const picker = page.locator('.language-menu');
+  async function choose(language) {
+    await picker.locator('summary').click();
+    await picker.locator(`a[hreflang="${language}"]`).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', language);
+  }
+  await choose('ca');
+  await expect(page).toHaveURL(/\/ca\/#plantillas$/u);
+
+  for (const slug of ['floristeria', 'taller', 'hobby']) {
+    const demo = `/plantillas/${slug}`;
+    await page.locator(`#plantillas a[href="/ca${demo}"]`).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ca');
+    await choose('en');
+    await expect(page.locator('a[href^="mailto:"]')).toHaveAttribute('href', /\.(es|com)$/u);
+    const form = page.locator('[data-demo-form]');
+    await form.locator('[name="nombre"]').fill('Test visitor');
+    await form.locator('[name="email"]').fill('visitor@example.com');
+    await form.locator('[name="mensaje"]').fill('Sample message.');
+    await form.getByRole('button').click();
+    await expect(form.getByRole('status')).toContainText('Demo complete');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/ca\/#plantillas$/u);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ca');
+  }
+
+  await choose('es');
+  await page.locator('#plantillas a[href="/plantillas/hobby"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await choose('ca');
+  await page.goBack();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(page).toHaveURL(/\/#plantillas$/u);
+});
+
+test('switches languages on legal sections with keyboard navigation', async ({ page }) => {
+  await page.goto('/legal#privacidad');
+  const menu = page.locator('.language-menu');
+  const summary = menu.locator('summary');
+  await summary.focus();
+  await page.keyboard.press('Enter');
+  await expect(menu.getByRole('link', { name: 'Català' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(summary).toBeFocused();
+  await expect(menu.getByRole('link', { name: 'Català' })).toBeHidden();
+  await summary.click();
+  await menu.getByRole('link', { name: 'Català' }).click();
+  await expect(page).toHaveURL(/\/ca\/legal#privacidad$/u);
+  await expect(page.locator('#privacidad h2')).toContainText('privacitat');
+});
+
+test('keeps the current scroll position when changing homepage language', async ({ page, hasTouch }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await dismissCookies(page);
+  const menu = page.locator('.language-menu');
+  for (const [source, language, target, offset] of [
+    ['/', 'ca', '/ca/', 950],
+    ['/ca/#plantillas', 'es', '/#plantillas', 1150],
+  ]) {
+    await page.goto(source);
+    await menu.locator('summary').click();
+    await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), offset);
+    // Click the sticky menu in place so Playwright does not scroll the option into view.
+    const { x, y, width, height } = await menu.locator(`a[hreflang="${language}"]`).boundingBox();
+    const center = [x + width / 2, y + height / 2];
+    if (hasTouch) await page.touchscreen.tap(...center);
+    else await page.mouse.click(...center);
+    await expect(page).toHaveURL(new URL(target, page.url()).href);
+    await expect(page.locator('html')).toHaveAttribute('lang', language);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(offset);
+  }
+});
+
+test('passes automated WCAG checks on the landing page, legal page and templates', async ({ page }) => {
+  for (const url of ['/', '/ca/', '/legal', '/ca/legal', '/plantillas/floristeria', '/ca/plantillas/taller', '/en/plantillas/hobby']) {
     await page.goto(url);
     if (url === '/') await expect(page.getByRole('region', { name: 'Cookies' })).toBeVisible();
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();

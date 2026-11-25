@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Malva de Mar, floristeria de barri a Barcelona. Descobreix els nostres rams de temporada i visita el taller.">
+  <meta name="theme-color" content="#f9f6ed">
+  <title>Malva de Mar · Floristeria de barri</title>
+  <link rel="icon" href="/plantillas/floristeria/malva.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/plantillas/floristeria/floristeria.css">
+  <link rel="stylesheet" href="/language.css">
+  <script src="/language.js" defer></script>
+  <script src="/plantillas/demo-form.js" defer></script>
+</head>
+<body id="inicio">
+  <a class="skip" href="#contenido">Salta al contingut</a>
+  <header class="masthead wrap">
+    <a href="#inicio" class="wordmark" aria-label="Malva de Mar, inici">
+      <img src="/plantillas/floristeria/malva.svg" width="43" height="43" alt="">
+      <span>Malva de Mar</span>
+    </a>
+    <nav aria-label="Navegació principal">
+      <a href="#ramos">Rams</a>
+      <a href="#taller">El taller</a>
+      <a href="#contacto">Contacte</a>
+      <details class="language-menu">
+        <summary aria-label="CA · Canvia l’idioma (català)"><span>CA</span></summary>
+        <div class="language-options">
+          <a href="/plantillas/floristeria" hreflang="es" lang="es">Español</a>
+          <a href="/ca/plantillas/floristeria" hreflang="ca" lang="ca" aria-current="true">Català</a>
+          <a href="/en/plantillas/floristeria" hreflang="en" lang="en">English</a>
+        </div>
+      </details>
+    </nav>
+  </header>
+  <main id="contenido">
+    <section aria-labelledby="portada" class="welcome">
+      <div class="hero wrap">
+        <div class="introduction">
+          <p class="kicker"><span></span>Floristeria de barri</p>
+          <h1 id="portada">Flors de<br><em>temporada.</em></h1>
+          <p class="lede">Fem els rams a mà al nostre taller de Barcelona, amb les flors que ens porta cada estació.</p>
+          <a class="button" href="#ramos">Veure els rams <span aria-hidden="true">↓</span></a>
+        </div>
+        <figure class="hero-photo">
+          <img src="/plantillas/floristeria/en-el-mostrador.webp" width="1250" height="1000" alt="La florista aplega roses i dàlies al taulell de fusta, al costat de la porta oberta al carrer." fetchpriority="high">
+        </figure>
+      </div>
+    </section>
+    <section id="ramos" class="collection wrap" aria-labelledby="coleccion">
+      <div class="collection-intro">
+        <div>
+          <p class="kicker"><span></span>Per encàrrec</p>
+          <h2 id="coleccion">Els nostres <em>rams</em></h2>
+        </div>
+        <p>Triem les flors al mercat i lliguem cada ram el dia que el vens a buscar.</p>
+      </div>
+      <div class="products">
+        <article class="product malva">
+          <img src="/plantillas/floristeria/ramo-malva.webp" alt="A l’entrada, la florista sosté un ram de dàlies de color gerd i lisianthus de color corall." width="850" height="680" loading="lazy">
+          <div class="product-label"><h3>Ram Malva</h3><p>38 €</p></div>
+          <p>Flors de temporada de color gerd i corall, amb un toc de groc.</p>
+        </article>
+        <article class="product sol">
+          <img src="/plantillas/floristeria/ramo-de-sol.webp" alt="Roses grogues i margarides embolicades amb paper kraft damunt la taula de treball." width="720" height="900" loading="lazy">
+          <div class="product-label"><h3>Ram de sol</h3><p>32 €</p></div>
+          <p>Roses grogues i margarides petites, amb tiges llargues per al teu gerro.</p>
+        </article>
+        <article class="product seco">
+          <img src="/plantillas/floristeria/siempreviva.webp" alt="Ramet de flors seques daurades i blanques en una galleda de zinc al costat de la porta." width="720" height="900" loading="lazy">
+          <div class="product-label"><h3>Sempreviva</h3><p>26 €</p></div>
+          <p>Un ram sec de semprevives, limònium i lli que conserva els tons daurats.</p>
+        </article>
+      </div>
+    </section>
+    <section id="taller" class="studio" aria-labelledby="ubicacion">
+      <div class="studio-inner wrap">
+        <div class="studio-photo"><img src="/plantillas/floristeria/escaparate.webp" alt="La florista col·loca flors sota el tendal del taller, obert al carrer." width="630" height="787" loading="lazy"></div>
+        <div class="address">
+          <p class="kicker"><span></span>Gràcia · Barcelona</p>
+          <h2 id="ubicacion">El <em>taller</em></h2>
+          <p>Pots passar a triar flors soltes o a recollir un ram que hàgim preparat per a tu.</p>
+          <address>
+            <p>Passatge de la Malva, 12<br>08012 Barcelona</p>
+            <p>De dimarts a dissabte<br>de 10 a 14 h i de 16 a 19 h</p>
+            <p class="details"><a href="mailto:taller@malvademar.es">taller@malvademar.es</a>
+              <span class="instagram"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="/assets/icons.svg#instagram"></use></svg><span class="sr-only">Instagram </span>@malvademar.taller</span></p>
+          </address>
+        </div>
+      </div>
+    </section>
+    <section id="contacto" class="contact wrap" aria-labelledby="encargos">
+      <div class="contact-copy">
+        <p class="kicker"><span></span>Encàrrecs i consultes</p>
+        <h2 id="encargos">Quines flors<br><em>busques?</em></h2>
+        <p>Explica’ns què tens al cap i per a quin dia necessites el ram.</p>
+      </div>
+      <form data-demo-form>
+        <div class="field-pair">
+          <label>Nom<input name="nombre" autocomplete="name" required></label>
+          <label>Correu electrònic<input type="email" name="email" autocomplete="email" required></label>
+        </div>
+        <label>Missatge<textarea name="mensaje" rows="3" required></textarea></label>
+        <button class="button" type="submit" disabled>Provar l’enviament <span aria-hidden="true">→</span></button>
+        <p class="demo-note">Formulari de mostra. La prova es fa al teu navegador.</p>
+        <noscript><p>Activa el JavaScript per provar el formulari.</p></noscript>
+        <p data-demo-status role="status"></p>
+      </form>
+    </section>
+  </main>
+  <footer class="footer wrap">
+    <a class="wordmark" href="#inicio"><img width="32" height="32" src="/plantillas/floristeria/malva.svg" alt=""><span>Malva de Mar</span></a>
+  </footer>
+</body>
+</html>

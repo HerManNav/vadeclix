@@ -192,6 +192,34 @@ test('rejects invalid input, content types and oversized streamed requests', asy
   assert.equal(chunked.status, 413);
 });
 
+test('serves Catalan callback validation, native redirects and JSON confirmations', async (t) => {
+  const base = await startWebsite(t);
+  const endpoint = base + '/ca';
+  const nativeError = await post(endpoint, { ...valid, email: 'incorrecte' }, { headers: { Accept: 'text/html' } });
+  assert.equal(nativeError.status, 422);
+  const errorPage = await nativeError.text();
+  assert.match(errorPage, /<html lang="ca">/u);
+  assert.match(errorPage, /Introdueix una adreça electrònica vàlida/u);
+  assert.match(errorPage, /href="\/ca\/#contacto"/u);
+
+  const invalid = await post(endpoint, { ...valid, phone: 'invàlid' });
+  assert.equal(invalid.status, 422);
+  assert.match((await invalid.json()).errors.phone, /prefix internacional/u);
+  const receipt = await post(endpoint, valid);
+  assert.equal(receipt.status, 201);
+  assert.equal((await receipt.json()).message, 'Sol·licitud rebuda. Ens posarem en contacte amb tu aviat.');
+  const native = await post(endpoint, valid, { headers: { Accept: 'text/html' }, redirect: 'manual' });
+  assert.equal(native.status, 303);
+  assert.equal(native.headers.get('location'), '/ca/solicitud-recibida');
+  const confirmation = await fetch(base + native.headers.get('location'));
+  assert.equal(confirmation.status, 200);
+  assert.match(await confirmation.text(), /<h1>Sol·licitud rebuda<\/h1>/u);
+
+  const missing = await fetch(endpoint + '/no-existeix');
+  assert.equal(missing.status, 404);
+  assert.match(await missing.text(), /No hem trobat la pàgina/u);
+});
+
 test('stores callbacks durably, including simultaneous submissions and native form posts', async (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'vadeclix-test-'));
   const path = join(directory, 'callbacks.sqlite');

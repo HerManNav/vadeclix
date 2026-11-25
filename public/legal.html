@@ -7,12 +7,23 @@
   <title>Información legal · vadeclix</title>
   <link rel="icon" href="/assets/brand.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/language.css">
+  <script src="/language.js" defer></script>
 </head>
 <body>
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="/" aria-label="vadeclix, inicio"><img src="/assets/brand.svg" alt="" width="25" height="25"><span>vadeclix</span></a>
-      <nav class="site-nav" aria-label="Navegación principal"><a class="nav-contact" href="/#contacto">Contacto</a></nav>
+      <nav class="site-nav" aria-label="Navegación principal">
+        <details class="language-menu">
+          <summary aria-label="ES · Cambiar idioma (español)"><span>ES</span></summary>
+          <div class="language-options">
+            <a href="/legal" hreflang="es" lang="es" aria-current="true">Español</a>
+            <a href="/ca/legal" hreflang="ca" lang="ca">Català</a>
+          </div>
+        </details>
+        <a class="nav-contact" href="/#contacto">Contacto</a>
+      </nav>
     </div>
   </header>
   <main class="container document">

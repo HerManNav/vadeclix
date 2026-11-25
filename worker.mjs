@@ -1,4 +1,5 @@
-import { callbackError, confirmationPage, maxBodyBytes, receiveCallback, reply, secureHeaders } from './src/callback-http.mjs';
+import { callbackError, confirmationPage, maxBodyBytes, messagePage, receiveCallback, reply, secureHeaders } from './src/callback-http.mjs';
+import { callbackLocale } from './src/callback-locales.mjs';
 import { sendCallbackAlert } from './src/callback-alert.mjs';
 import { addCallbackLocation, callbackParameters, callbacksSchema, insertCallback } from './src/callback-schema.mjs';
 
@@ -52,13 +53,15 @@ function respond(request, { status, type, body, headers }) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === '/solicitudes') {
+    const locale = callbackLocale(url.pathname);
+    if (url.pathname === `${locale.prefix}/solicitudes`) {
       if (request.method !== 'POST') {
-        return respond(request, reply(405, 'text/plain; charset=utf-8', 'Método no permitido.', { Allow: 'POST' }));
+        return respond(request, reply(405, 'text/plain; charset=utf-8', locale.methodNotAllowed, { Allow: 'POST' }));
       }
       try {
         const result = await receiveCallback({
           headers: request.headers,
+          locale,
           origin: url.origin,
           readBody: () => readBody(request.body),
           async save(values) {
@@ -72,15 +75,19 @@ export default {
         return respond(request, result);
       } catch (error) {
         console.error('Callback storage failed:', error.name);
-        return respond(request, callbackError(request.headers, 500, 'No hemos podido enviar la solicitud. Inténtalo de nuevo o llámanos.'));
+        return respond(request, callbackError(request.headers, 500, locale));
       }
     }
-    if (url.pathname === '/solicitud-recibida') {
+    if (url.pathname === `${locale.prefix}/solicitud-recibida`) {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
-        return respond(request, reply(405, 'text/plain; charset=utf-8', 'Método no permitido.', { Allow: 'GET, HEAD' }));
+        return respond(request, reply(405, 'text/plain; charset=utf-8', locale.methodNotAllowed, { Allow: 'GET, HEAD' }));
       }
-      return respond(request, confirmationPage());
+      return respond(request, confirmationPage(locale));
     }
-    return env.ASSETS.fetch(request);
+    const asset = await env.ASSETS.fetch(request);
+    if (asset.status === 404 && locale.lang === 'ca') {
+      return respond(request, reply(404, 'text/html; charset=utf-8', messagePage(locale.notFoundTitle, locale.notFoundMessage, locale)));
+    }
+    return asset;
   },
 };

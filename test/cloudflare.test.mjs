@@ -24,6 +24,20 @@ test('Cloudflare serves the website and saves callback submissions in its D1 bin
   const legal = await fetch(new URL('/legal', url));
   assert.equal(legal.status, 200);
   assert.match(await legal.text(), /Política de privacidad/u);
+  for (const [prefix, lang] of [['', 'es'], ['/ca', 'ca'], ['/en', 'en']]) {
+    for (const slug of ['floristeria', 'taller', 'hobby']) {
+      const demo = await fetch(new URL(`${prefix}/plantillas/${slug}`, url));
+      assert.equal(demo.status, 200, slug);
+      const html = await demo.text();
+      assert.ok(html.includes(`<html lang="${lang}">`), slug);
+      assert.match(html, /data-demo-form/u);
+    }
+  }
+  for (const path of ['/ca/', '/ca/legal']) {
+    const page = await fetch(new URL(path, url));
+    assert.equal(page.status, 200, path);
+    assert.match(await page.text(), /<html lang="ca">/u);
+  }
   const requests = await fetch(new URL('/solicitudes', url));
   assert.equal(requests.status, 405);
   assert.equal(requests.headers.get('allow'), 'POST');
@@ -54,6 +68,23 @@ test('Cloudflare serves the website and saves callback submissions in its D1 bin
     { name: fields.name, ...expected },
     { name: 'Prueba sin JavaScript', ...expected },
   ]);
+  const catalanEndpoint = new URL('/ca/solicitudes', url);
+  const catalanInvalid = await fetch(catalanEndpoint, {
+    method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams({ name: 'Prova' }),
+  });
+  assert.equal(catalanInvalid.status, 422);
+  assert.match((await catalanInvalid.json()).errors.email, /adreça electrònica/u);
+  const catalanSubmission = await fetch(catalanEndpoint, {
+    method: 'POST', body: new URLSearchParams(fields), redirect: 'manual',
+  });
+  assert.equal(catalanSubmission.status, 303);
+  assert.equal(catalanSubmission.headers.get('location'), '/ca/solicitud-recibida');
+  const catalanReceipt = await fetch(new URL(catalanSubmission.headers.get('location'), url));
+  assert.equal(catalanReceipt.status, 200);
+  assert.match(await catalanReceipt.text(), /<h1>Sol·licitud rebuda<\/h1>/u);
+  const catalanNotFound = await fetch(new URL('/ca/no-existeix', url));
+  assert.equal(catalanNotFound.status, 404);
+  assert.match(await catalanNotFound.text(), /No hem trobat la pàgina/u);
 });
 
 test('upgrades an existing D1 table and records location only from Cloudflare metadata', async (t) => {

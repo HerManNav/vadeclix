@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6ef">
+  <meta name="description" content="Peça Menuda, tienda de modelismo en Barcelona. Planeadores, tranvías y pequeños dioramas para montar en casa.">
+  <title>Peça Menuda · Tienda de modelismo</title>
+  <link rel="icon" href="/plantillas/hobby/marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/plantillas/hobby/hobby.css">
+  <link rel="stylesheet" href="/language.css">
+  <script src="/language.js" defer></script>
+  <script src="/plantillas/demo-form.js" defer></script>
+  <script src="/plantillas/hobby/catalogo.js" defer></script>
+</head>
+<body id="inicio">
+  <a class="skip" href="#principal">Saltar al contenido</a>
+  <header class="mast shell">
+    <a class="brand" href="#inicio" aria-label="Peça Menuda, inicio"><img src="/plantillas/hobby/marca.svg" width="42" height="42" alt=""><span lang="ca">Peça Menuda</span></a>
+    <nav aria-label="Navegación principal">
+      <a href="#catalogo">Catálogo</a>
+      <a href="#contacto">Contacto</a>
+      <details class="language-menu">
+        <summary aria-label="ES · Cambiar idioma (español)"><span>ES</span></summary>
+        <div class="language-options">
+          <a href="/plantillas/hobby" hreflang="es" lang="es" aria-current="true">Español</a>
+          <a href="/ca/plantillas/hobby" hreflang="ca" lang="ca">Català</a>
+          <a href="/en/plantillas/hobby" hreflang="en" lang="en">English</a>
+        </div>
+      </details>
+    </nav>
+  </header>
+  <main id="principal">
+    <section class="hero shell" aria-labelledby="titulo">
+      <div class="hero-text">
+        <p class="eyebrow"><span class="target" aria-hidden="true"></span>Tienda de modelismo</p>
+        <h1 id="titulo">Mundos<br>a escala<span class="period">.</span></h1>
+        <p class="intro">Planeadores de balsa, tranvías de época y librerías diminutas para montar pieza a pieza.</p>
+        <a class="primary" href="#catalogo">Explorar los kits <span aria-hidden="true">↓</span></a>
+      </div>
+      <figure class="cover">
+        <img src="/plantillas/hobby/tienda.webp" width="1452" height="968" fetchpriority="high" alt="El tendero trabaja tras la vitrina, entre estantes llenos de maquetas y un planeador amarillo sobre el mostrador.">
+      </figure>
+    </section>
+    <section class="stock shell" id="catalogo" aria-labelledby="stock-title">
+      <div class="section-head">
+        <h2 id="stock-title">Los kits<span class="period">.</span></h2>
+        <div class="controls" data-shelf-controls hidden>
+          <button type="button" data-direction="-1" aria-label="Ver kit anterior" aria-controls="productos"><span aria-hidden="true">←</span></button>
+          <button type="button" data-direction="1" aria-label="Ver kit siguiente" aria-controls="productos"><span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+      <ul class="shelf" id="productos" aria-label="Catálogo de kits de montaje" tabindex="0">
+        <li>
+          <img class="product-photo" loading="lazy" src="/plantillas/hobby/tranvia.webp" width="810" height="540" alt="Tranvía de color crema y rojo expuesto sobre su tramo de vía, delante de la vitrina de trenes.">
+          <div class="product-info">
+            <p class="spec">Modelismo ferroviario · 1:32</p>
+            <div class="product-name"><h3>Tranvía de barrio</h3><span>59 €</span></div>
+            <p>Carrocería de madera y detalles de latón. Incluye un tramo de vía para exponerlo.</p>
+          </div>
+        </li>
+        <li>
+          <img class="product-photo" loading="lazy" src="/plantillas/hobby/libreria.webp" width="810" height="540" alt="Miniatura de una librería de fachada verde sobre la base de corte del taller, junto a un pincel y un bote de cola.">
+          <div class="product-info">
+            <p class="spec">Diorama · 1:24</p>
+            <div class="product-name"><h3>La librería</h3><span>42 €</span></div>
+            <p>Una tienda entre dos estantes. Monta el escaparate, encuaderna los libros y coloca cada maceta.</p>
+          </div>
+        </li>
+        <li>
+          <img class="product-photo" loading="lazy" src="/plantillas/hobby/planeador.webp" width="810" height="540" alt="Planeador de balsa con alas de papel amarillo en el banco de trabajo, junto al plano y una regla.">
+          <div class="product-info">
+            <p class="spec">Aeromodelismo · 38 cm</p>
+            <div class="product-name"><h3>Planeador de balsa</h3><span>28 €</span></div>
+            <p>Listones ligeros y papel de seda amarillo. Un primer avión de vuelo libre para montar en una tarde.</p>
+          </div>
+        </li>
+      </ul>
+    </section>
+    <section class="contact" id="contacto" aria-labelledby="contact-title">
+      <div class="contact-grid shell">
+        <div>
+          <p class="eyebrow"><span class="target" aria-hidden="true"></span>Contacto</p>
+          <h2 id="contact-title">La tienda<span class="period">.</span></h2>
+          <address>
+            <p>Passatge de l’Engranatge, 12<br>Eixample · 08015 Barcelona</p>
+            <a href="mailto:hola@pecamenuda.es">hola@pecamenuda.es</a>
+            <span class="social"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="/assets/icons.svg#instagram"></use></svg><span class="sr-only">Instagram </span>@pecamenuda.maquetas</span>
+          </address>
+        </div>
+        <form data-demo-form method="post">
+          <h3>Pregunta por un kit</h3>
+          <div class="form-row">
+            <label>Nombre<input name="nombre" autocomplete="name" required maxlength="100"></label>
+            <label>Correo electrónico<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+          </div>
+          <label>Tu consulta<textarea name="mensaje" rows="3" required maxlength="2000"></textarea></label>
+          <p class="form-note">Formulario de demostración. Tu consulta se queda en este navegador.</p>
+          <button type="submit" class="primary" disabled>Probar el formulario <span aria-hidden="true">↗</span></button>
+          <p class="form-status" role="status" data-demo-status></p>
+        </form>
+      </div>
+    </section>
+  </main>
+  <footer class="foot shell">
+    <span lang="ca">Peça Menuda</span> · Barcelona
+  </footer>
+</body>
+</html>

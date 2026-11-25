@@ -4,8 +4,24 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { callbackDatabasePath, openCallbacks } from './src/callbacks.mjs';
 import { callbackError, confirmationPage, maxBodyBytes, messagePage, receiveCallback, secureHeaders } from './src/callback-http.mjs';
+import { callbackLocale } from './src/callback-locales.mjs';
 
 const publicFiles = new URL('./public/', import.meta.url);
+const pageFiles = new Map([
+  ['/', 'index.html'],
+  ['/ca/', 'ca/index.html'],
+  ['/legal', 'legal.html'],
+  ['/ca/legal', 'ca/legal.html'],
+]);
+for (const prefix of ['', '/ca', '/en']) {
+  for (const slug of ['floristeria', 'taller', 'hobby']) {
+    const path = `${prefix}/plantillas/${slug}`;
+    pageFiles.set(path, path.slice(1) + '.html');
+  }
+}
+const publicPages = new Set(pageFiles.values());
+const siteAsset = /^(?:[a-z-]+\.(?:css|js)|assets\/[a-z-]+\.(?:svg|txt|webp|woff2))$/u;
+const templateAsset = /^plantillas\/(?:demo-form\.js|(?:floristeria|taller|hobby)\/[a-z0-9-]+\.(?:css|js|svg|webp|woff2|txt))$/u;
 const contentTypes = {
   css: 'text/css; charset=utf-8',
   html: 'text/html; charset=utf-8',
@@ -47,9 +63,12 @@ async function readBody(request) {
 
 async function serve(request, response, storage, publicOrigin) {
   const pathname = new URL(request.url, 'http://localhost').pathname;
-  if (pathname === '/solicitudes' && request.method === 'POST') {
+  const locale = callbackLocale(pathname);
+  const isSubmission = pathname === `${locale.prefix}/solicitudes`;
+  if (isSubmission && request.method === 'POST') {
     const result = await receiveCallback({
       headers: new Headers(request.headers),
+      locale,
       origin: publicOrigin ?? `http://${request.headers.host}`,
       readBody: () => readBody(request),
       save: storage.save,
@@ -57,15 +76,18 @@ async function serve(request, response, storage, publicOrigin) {
     request.resume();
     return sendReply(response, result);
   }
-  if ((request.method !== 'GET' && request.method !== 'HEAD') || pathname === '/solicitudes') {
-    return send(response, 405, contentTypes.txt, 'Método no permitido.', { Allow: pathname === '/solicitudes' ? 'POST' : 'GET, HEAD' });
+  if ((request.method !== 'GET' && request.method !== 'HEAD') || isSubmission) {
+    return send(response, 405, contentTypes.txt, locale.methodNotAllowed, { Allow: isSubmission ? 'POST' : 'GET, HEAD' });
   }
-  if (pathname === '/solicitud-recibida') {
-    return sendReply(response, confirmationPage());
+  if (pathname === `${locale.prefix}/solicitud-recibida`) {
+    return sendReply(response, confirmationPage(locale));
   }
 
-  const file = pathname === '/' ? 'index.html' : pathname === '/legal' ? 'legal.html' : pathname.slice(1);
-  if (/^(?:(?:index|legal)\.html|[a-z-]+\.(?:css|js)|assets\/[a-z-]+\.(?:svg|txt|webp|woff2))$/u.test(file)) {
+  if (pathname === '/ca') {
+    return send(response, 308, contentTypes.txt, '', { Location: '/ca/' + new URL(request.url, 'http://localhost').search });
+  }
+  const file = pageFiles.get(pathname) ?? pathname.slice(1);
+  if (publicPages.has(file) || siteAsset.test(file) || templateAsset.test(file)) {
     try {
       const body = await readFile(new URL(file, publicFiles));
       const type = contentTypes[file.split('.').at(-1)];
@@ -74,7 +96,7 @@ async function serve(request, response, storage, publicOrigin) {
       if (error.code !== 'ENOENT') throw error;
     }
   }
-  return send(response, 404, contentTypes.html, messagePage('Página no encontrada', 'Comprueba la dirección o vuelve a contacto.'));
+  return send(response, 404, contentTypes.html, messagePage(locale.notFoundTitle, locale.notFoundMessage, locale));
 }
 
 export function createWebsite({ dbPath = callbackDatabasePath(), publicOrigin = process.env.PUBLIC_ORIGIN } = {}) {
@@ -84,7 +106,7 @@ export function createWebsite({ dbPath = callbackDatabasePath(), publicOrigin = 
     serve(request, response, storage, publicOrigin).catch((error) => {
       console.error('Request failed:', error.code ?? error.name);
       if (!response.headersSent && !response.destroyed) {
-        const result = callbackError(new Headers(request.headers), 500, 'No hemos podido enviar la solicitud. Inténtalo de nuevo o llámanos.');
+        const result = callbackError(new Headers(request.headers), 500, callbackLocale(request.url));
         sendReply(response, result);
       }
     });

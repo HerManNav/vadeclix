@@ -9,6 +9,8 @@
   <link rel="icon" href="/assets/brand.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/language.css">
+  <script src="/language.js" defer></script>
   <script type="module" src="/site.js"></script>
 </head>
 <body id="inicio">
@@ -20,6 +22,13 @@
         <span>vadeclix</span>
       </a>
       <nav class="site-nav" aria-label="Navegación principal">
+        <details class="language-menu">
+          <summary aria-label="ES · Cambiar idioma (español)"><span>ES</span></summary>
+          <div class="language-options">
+            <a href="/" hreflang="es" lang="es" aria-current="true">Español</a>
+            <a href="/ca/" hreflang="ca" lang="ca">Català</a>
+          </div>
+        </details>
         <a href="#preguntas"><span class="nav-long">Preguntas frecuentes</span><span class="nav-short">Dudas</span></a>
         <a class="nav-contact" href="#contacto">Contacto</a>
       </nav>
@@ -106,24 +115,30 @@
     </div>
 
     <div class="page-slide" id="ejemplos" data-slide>
-      <section class="examples" aria-labelledby="examples-title">
+      <section class="examples" id="plantillas" aria-labelledby="examples-title">
         <div class="container">
           <div class="section-intro">
             <div><p class="eyebrow"><span class="eyebrow-mark"></span> Plantillas</p><h2 id="examples-title">Así podría ser tu web.</h2></div>
           </div>
           <div class="example-grid">
-            <figure class="example-card example-food">
-              <div class="example-window" aria-hidden="true"><div class="example-toolbar"><i></i><i></i><i></i></div><div class="example-preview"><div class="example-lines"><i></i><i></i><i></i></div><div class="example-visual"><i></i><i></i><i></i></div></div></div>
-              <figcaption>Restauración</figcaption>
-            </figure>
-            <figure class="example-card example-shop">
-              <div class="example-window" aria-hidden="true"><div class="example-toolbar"><i></i><i></i><i></i></div><div class="example-preview"><div class="example-lines"><i></i><i></i><i></i></div><div class="example-visual"><i></i><i></i><i></i></div></div></div>
-              <figcaption>Comercio local</figcaption>
-            </figure>
-            <figure class="example-card example-service">
-              <div class="example-window" aria-hidden="true"><div class="example-toolbar"><i></i><i></i><i></i></div><div class="example-preview"><div class="example-lines"><i></i><i></i><i></i></div><div class="example-visual"><i></i><i></i><i></i></div></div></div>
-              <figcaption>Servicios profesionales</figcaption>
-            </figure>
+            <a class="example-card" href="/plantillas/floristeria">
+              <figure>
+                <img src="/plantillas/floristeria/portada.webp" alt="" width="900" height="480" loading="lazy">
+                <figcaption><span class="example-type">Floristería</span><strong>Malva de Mar</strong><span class="example-arrow" aria-hidden="true">→</span></figcaption>
+              </figure>
+            </a>
+            <a class="example-card" href="/plantillas/taller">
+              <figure>
+                <img src="/plantillas/taller/portada.webp" alt="" width="900" height="480" loading="lazy">
+                <figcaption><span class="example-type">Reparación de calzado</span><strong>Ràpid Pespunte</strong><span class="example-arrow" aria-hidden="true">→</span></figcaption>
+              </figure>
+            </a>
+            <a class="example-card" href="/plantillas/hobby">
+              <figure>
+                <img src="/plantillas/hobby/portada.webp" alt="" width="900" height="480" loading="lazy">
+                <figcaption><span class="example-type">Tienda de maquetas</span><strong>Peça Menuda</strong><span class="example-arrow" aria-hidden="true">→</span></figcaption>
+              </figure>
+            </a>
           </div>
         </div>
       </section>
