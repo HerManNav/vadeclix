@@ -19,6 +19,8 @@ The `vadeclix` Worker is connected to `HerManNav/vadeclix` in **Workers & Pages 
 
 The public site is [vadeclix.es](https://vadeclix.es/). Its Custom Domain is managed on the existing Worker's **Domains** tab. Cloudflare publishes the assets in `public/` and runs `worker.mjs` for the callback routes. The database ID in `wrangler.jsonc` points to the existing D1 database so GitHub builds retain prior submissions. The first valid callback initializes the table. Wrangler simulates D1 and email delivery locally.
 
+Cloudflare DNS gives `www` a proxied `A` record at `192.0.2.0` for edge redirects. In **Rules → Redirect Rules**, the `www` rule matches both HTTP and HTTPS. The apex rule matches plain HTTP on `vadeclix.es`. Both return a permanent `301` to `https://vadeclix.es` and preserve the path and query string. After changing DNS or redirect rules, use `curl.exe -I` to check the three redirecting variants and confirm the HTTPS apex responds with `200`. [Cloudflare Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/#redirect-between-www-and-root-domain)
+
 ## Run the standalone Node server
 
 Use Node.js 24 or later. From the project folder, run `npm start` and open `http://127.0.0.1:3000`. Stop it with Ctrl+C. The standalone server has no runtime package dependencies.
@@ -34,9 +36,9 @@ Each language version uses the same responsive layout on desktop and mobile. The
 | File | Responsibility |
 | --- | --- |
 | `public/index.html` | Homepage copy, pricing, linked template previews, callback fields, FAQ and footer. |
-| `public/styles.css` | Layout, color, typography and responsive and reduced-motion styles. |
+| `public/styles.css` | Layout, color, typography, scroll transitions, and responsive and reduced-motion styles. |
 | `public/site.js` | Accessible pricing tabs, callback submission, cookie preferences and lazy map loading. |
-| `public/motion.js` | Layered section transitions, pricing card flip, pointer-reactive dots and callback form highlight. |
+| `public/motion.js` | Pricing card flip, pointer-reactive dots and callback form highlight. |
 | `public/city-map.js` | Original schematic of Barcelona and its Canvas 2D projection. Landmark geometry uses approximate locations and scale. `paintCity(canvas)` draws the resting view. |
 | `public/assets/barcelona.webp` | Static map fallback for reduced motion, unavailable JavaScript or failed rendering. If the resting map changes, render `paintCity(canvas, undefined, 1.25)` and export it as WebP at quality `0.87`. |
 | `public/legal.html` | Draft terms, privacy notice and cookie policy. |
@@ -51,7 +53,9 @@ Each language version uses the same responsive layout on desktop and mobile. The
 
 Use `public/assets/brand.svg` as the source for the final logo. The Instagram link uses `@vadeclix`. Add a Facebook link when an account is available. Space Grotesk is bundled under its SIL Open Font License in `public/assets/space-grotesk-license.txt`.
 
-Both plans and the callback form work with JavaScript disabled. The plan tabs support arrow keys and animate a flip when motion is enabled. Both faces fade out at the handoff to prevent an edge-on strip. Inactive tabs keep their content out of keyboard navigation. Pricing dots respond on fine-pointer devices. Clicking either pricing CTA highlights the form when it comes into view. Hero, plans and templates move and blur behind the incoming section near each scroll boundary. Plans has extra bottom padding so its cards stay visible longer before the templates slide in. Contact and the footer stay in normal flow. Focused content stays clear, and reduced motion uses native scrolling and a short static form outline. The combined phone and WhatsApp link opens WhatsApp. The cookie banner uses fixed positioning and moves above the copyright when the visitor reaches the footer. The terms link opens `/legal` at the top.
+Both plans and the callback form work with JavaScript disabled. The plan tabs support arrow keys and animate a flip when motion is enabled. Both faces fade out at the handoff to prevent an edge-on strip. Inactive tabs keep their content out of keyboard navigation. Pricing dots respond on fine-pointer devices. Clicking either pricing CTA highlights the form when it comes into view. The combined phone and WhatsApp link opens WhatsApp. The cookie banner uses fixed positioning and moves above the copyright when the visitor reaches the footer. The terms link opens `/legal` at the top.
+
+CSS view timelines slow and lightly blur the hero, plans and templates as the next section covers them. The outgoing section retains its final offset after the handoff. The map fades with the hero and phones use a smaller blur. Plans has extra bottom padding. Contact and the footer stay in normal flow. Keyboard-focused sections stay clear. Reduced motion and browsers without view timelines use native section scrolling. The form uses a short static outline with reduced motion. [CSS scroll-driven animations in WebKit](https://webkit.org/blog/17101/a-guide-to-scroll-driven-animations-with-just-css/)
 
 The map uses local assets and shows the landmarks through geometry. Its 4.7-second entrance leads into a 16-second clockwise-and-back loop. Rendering pauses offscreen and in hidden tabs. Reduced motion shows the static illustration. The scene includes Sagrada Família, Torre Glòries, Torre Mapfre and Hotel Arts at the Olympic Port, the Venetian Towers at Plaça Espanya, the Montjuïc Olympic mast, Torre de Collserola, Arc de Triomf, the Columbus Monument and Hotel W. The inland and waterfront landmarks use schematic positions on the Eixample axes. References include [Barcelona Turisme](https://www.barcelonaturisme.cat/wv3/en/page/4489/placa-espanya.html), [Santiago Calatrava](https://prod.calatrava.com/motion/montjuic-communications-tower-barcelona.html?image=1&view_mode=overview) and [Torre de Collserola](https://www.torredecollserola.com/torre-collserola).
 
@@ -138,7 +142,7 @@ Both suites use disposable databases and fictitious callbacks. Playwright starts
 | `test/callbacks.test.mjs` | Callback field boundaries, normalization, HTTP method and origin policy, request size, response types, no-JavaScript errors, concurrent submissions, persistence after restart, Madrid daylight-saving offsets, older SQLite schemas and spreadsheet-safe exports. |
 | `test/cloudflare.test.mjs` | Worker routing, static headers, request validation, concurrent initialization, native redirects, reported location, legacy upgrades and email alerts after D1 saves. |
 | `test/site.spec.mjs` | Spanish copy and plan terms, navigation and legal headings, contact form and network retry, no-JavaScript fallback, FAQ, cookie consent and footer, motion and card hover, 320–1440 px layout including the hero map breakpoint, and automated WCAG checks. |
-| `test/interactions.spec.mjs` | Rapid plan switches, keyboard focus and form highlight, slide padding and blur, optional-field errors, duplicate-submit prevention, native contact autocomplete markup, removal of old phone storage, cookie dismissal and no third-party requests during local navigation. |
+| `test/interactions.spec.mjs` | Rapid plan switches, keyboard focus and form highlight, continuous scroll handoffs in both directions, optional-field errors, duplicate-submit prevention, native contact autocomplete markup, removal of old phone storage, cookie dismissal and no third-party requests during local navigation. |
 | `test/assets.spec.mjs` | Live brand placements, visual agreement between SVG and GIF, agreement between the canvas map and its WebP fallback, missing renderer and runtime reduced-motion changes. |
 
 When changing the pricing or FAQ, check the same commercial terms in `public/legal.html`. When changing motion, cover both pointer and keyboard navigation with and without reduced motion. Regenerate the WebP if you change the map's resting artwork. Regenerate the marketing GIF when the brand SVG changes. Review the rendered artwork as well as the automated checks.

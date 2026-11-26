@@ -95,13 +95,44 @@ test('keeps keyboard-focused content clear during the slide transition and leave
   await page.keyboard.press('Tab');
   await expect(interest.and(page.locator(':focus-visible'))).toBeFocused();
   await page.evaluate(() => window.scrollTo({ top: document.getElementById('ejemplos').offsetTop - 350, behavior: 'instant' }));
-  await expect(page.locator('#planes')).toHaveAttribute('data-leaving');
   await expect(interest).toBeFocused();
   await expect(plans).toHaveCSS('filter', 'none');
   await expect(plans).toHaveCSS('transform', 'none');
   await interest.blur();
   await expect(plans).toHaveCSS('filter', /^blur\(/u);
   await expect(templates.locator('.example-type')).toHaveText(['Floristería', 'Reparación de calzado', 'Tienda de maquetas']);
+});
+
+test('keeps each outgoing section moving continuously through the handoff in both directions', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Rechazar', exact: true }).click();
+
+  for (const id of ['planes', 'ejemplos', 'contacto']) {
+    const samples = await page.locator(`#${id}`).evaluate(async (incoming) => {
+      await document.fonts.ready;
+      const header = document.querySelector('.site-header');
+      const outgoing = incoming.previousElementSibling.querySelector('section');
+      const handoff = incoming.offsetTop - header.offsetHeight;
+      const distances = [-60, -20, -4, -1, 0, 1, 4, 20, 60];
+      const positions = [...distances, ...distances.slice(0, -1).reverse()];
+      const frames = [];
+      for (const distance of positions) {
+        window.scrollTo({ top: handoff + distance, behavior: 'instant' });
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        frames.push({ scroll: window.scrollY, top: outgoing.getBoundingClientRect().top });
+      }
+      return frames;
+    });
+
+    for (const [index, next] of samples.slice(1).entries()) {
+      const previous = samples[index];
+      const scrollDelta = next.scroll - previous.scroll;
+      const movement = (previous.top - next.top) * Math.sign(scrollDelta);
+      expect(movement, `${id} at scroll position ${next.scroll}`).toBeGreaterThanOrEqual(-1);
+      expect(movement, `${id} at scroll position ${next.scroll}`).toBeLessThanOrEqual(Math.abs(scrollDelta) + 1);
+    }
+  }
 });
 
 test('focuses an optional field rejected by the server and sends a corrected callback', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { flipPlan, setupFormAttention, setupPriceDots, setupSectionTransitions } from './motion.js';
+import { flipPlan, setupFormAttention, setupPriceDots } from './motion.js';
 
 function setupPlans() {
   const tablist = document.querySelector('[data-plan-tabs]');
@@ -199,34 +199,8 @@ function setupCookies() {
 function setupMap() {
   const art = document.querySelector('.hero-art');
   if (!art) return;
-  const hero = art.closest('[data-slide]');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let pending = false;
   let loadRequested = false;
-
-  function update() {
-    pending = false;
-    const heroBounds = hero.getBoundingClientRect();
-    const progress = motion.matches ? 0 : Math.min(1, Math.max(0, -heroBounds.top / (heroBounds.height * .78)));
-    art.style.setProperty('--map-opacity', String(1 - progress * .94));
-    art.style.setProperty('--map-blur', `${progress * 13}px`);
-    art.style.setProperty('--map-shift', `${progress * 148}px`);
-  }
-
-  function schedule() {
-    if (!pending) {
-      pending = true;
-      requestAnimationFrame(update);
-    }
-  }
-
-  window.addEventListener('scroll', schedule, { passive: true });
-  window.addEventListener('resize', schedule);
-  motion.addEventListener('change', () => {
-    schedule();
-    loadMap();
-  });
-  update();
 
   async function loadMap() {
     if (motion.matches || loadRequested) return;
@@ -241,13 +215,13 @@ function setupMap() {
   }
   const visibility = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) loadMap(); });
   visibility.observe(art);
+  motion.addEventListener('change', loadMap);
 }
 
 setupPlans();
 setupCallback();
 setupCookies();
 setupMap();
-setupSectionTransitions();
 setupPriceDots();
 setupFormAttention();
 const year = document.querySelector('[data-year]');

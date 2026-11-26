@@ -111,39 +111,6 @@ export function setupPriceDots() {
   }
 }
 
-export function setupSectionTransitions() {
-  const slides = [...document.querySelectorAll('[data-slide]')];
-  const header = document.querySelector('.site-header');
-  let frame;
-
-  function update() {
-    frame = undefined;
-    const tops = slides.map((slide) => slide.getBoundingClientRect().top);
-    const viewport = window.innerHeight;
-    const headerHeight = header.offsetHeight;
-    for (let index = 0; index < slides.length - 1; index++) {
-      const slide = slides[index];
-      const next = tops[index + 1];
-      const travel = reducedMotion.matches || next <= headerHeight ? 0 : Math.min(viewport * .92 - next, headerHeight - tops[index] - 16);
-      if (travel <= 0) {
-        delete slide.dataset.leaving;
-        continue;
-      }
-      slide.dataset.leaving = '';
-      slide.style.setProperty('--slide-offset', `${travel * .76}px`);
-      slide.style.setProperty('--slide-blur', `${Math.min(1, travel / (viewport * .55)) * 2.6}px`);
-    }
-  }
-
-  function schedule() { frame ??= requestAnimationFrame(update); }
-  window.addEventListener('scroll', schedule, { passive: true });
-  window.addEventListener('resize', schedule);
-  reducedMotion.addEventListener('change', schedule);
-  const layout = new ResizeObserver(schedule);
-  slides.forEach((slide) => layout.observe(slide));
-  update();
-}
-
 export function setupFormAttention() {
   const form = document.querySelector('.callback-form');
   let observer;

@@ -241,9 +241,7 @@ test('renders the decorative map, rotates it and blurs it as the plans slide int
   await expect(art.getByText(/Sagrada Família|Torre Glòries/iu)).toHaveCount(0);
   await page.evaluate(() => window.scrollTo({ top: 350, behavior: 'instant' }));
   await expect.poll(() => art.evaluate((element) => Number(getComputedStyle(element).opacity))).toBeLessThan(.9);
-  await expect.poll(() => art.evaluate((element) => Number.parseFloat(element.style.getPropertyValue('--map-blur')))).toBeGreaterThan(0);
-  await expect.poll(() => art.evaluate((element) => Number.parseFloat(element.style.getPropertyValue('--map-shift')))).toBeGreaterThan(0);
-  await expect.poll(() => page.locator('.hero').evaluate((element) => getComputedStyle(element).filter)).toMatch(/^blur\([1-9.]/u);
+  await expect.poll(() => page.locator('.hero').evaluate((element) => Number.parseFloat(getComputedStyle(element).filter.slice(5)))).toBeGreaterThan(0);
 });
 
 test('keeps rotating after the entrance and suspends updates when offscreen', async ({ page }) => {
@@ -318,8 +316,7 @@ test('flips pricing cards without a visible edge and moves dots on fine pointers
   }
 });
 
-test('places example previews before contact and layers outgoing sections during scrolling', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', 'The overlay geometry is checked once at a fixed viewport.');
+test('places example previews before contact and layers outgoing sections during scrolling', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   await dismissCookies(page);
@@ -327,11 +324,13 @@ test('places example previews before contact and layers outgoing sections during
   await expect(examples.getByText('Plantillas', { exact: true })).toBeVisible();
   await expect(examples.locator('figure')).toHaveCount(3);
   for (const id of ['planes', 'ejemplos', 'contacto']) {
-    await page.evaluate((next) => window.scrollTo({ top: document.getElementById(next).offsetTop - 470, behavior: 'instant' }), id);
+    await page.locator(`#${id}`).evaluate((slide) => window.scrollTo({ top: slide.offsetTop - innerHeight * .48, behavior: 'instant' }));
     await expect.poll(() => page.locator(`#${id}`).evaluate((slide) => {
       const preceding = slide.previousElementSibling;
       const surface = preceding.querySelector('section');
-      return preceding.hasAttribute('data-leaving') && getComputedStyle(surface).filter !== 'none' && surface.getBoundingClientRect().bottom > slide.getBoundingClientRect().top;
+      const incoming = slide.getBoundingClientRect();
+      const overlap = document.elementFromPoint(incoming.width / 2, incoming.top + 10);
+      return getComputedStyle(surface).filter !== 'none' && surface.getBoundingClientRect().bottom > incoming.top && slide.contains(overlap);
     })).toBe(true);
   }
   await page.evaluate(() => window.scrollTo({ top: document.querySelector('.site-footer').offsetTop - 450, behavior: 'instant' }));
