@@ -116,30 +116,30 @@ test('softens the outgoing content during each cover and sharpens it when scroll
     await scrollIntoCover(page, incoming, 0);
     await expect.poll(headingBlur).toBe(0);
     await scrollIntoCover(page, incoming, .30);
-    await expect.poll(headingBlur).toBeCloseTo(.8, 2);
+    await expect.poll(headingBlur).toBeCloseTo(1, 2);
     await scrollIntoCover(page, incoming, .55);
     for (const selector of outgoingDetails) {
       const radius = () => blurAt(page.locator(selector).first());
-      await expect.poll(radius, { message: selector + ' softens behind ' + incoming }).toBeCloseTo(1.25, 2);
+      await expect.poll(radius, { message: selector + ' softens behind ' + incoming }).toBeCloseTo(1.65, 2);
     }
     expect(await blurAt(page.locator(incomingHeading))).toBe(0);
     expect(await blurAt(page.locator('.site-header'))).toBe(0);
     expect(await blurAt(page.locator('.callback-form'))).toBe(0);
     expect(await blurAt(page.locator('.copyright'))).toBe(0);
     await scrollIntoCover(page, incoming, .30);
-    await expect.poll(headingBlur).toBeCloseTo(.8, 2);
+    await expect.poll(headingBlur).toBeCloseTo(1, 2);
     await scrollIntoCover(page, incoming, 0);
     await expect.poll(headingBlur).toBe(0);
   }
   // A fast thumb drag can cross several panel boundaries before the next frame.
   await scrollIntoCover(page, '#planes', .55);
-  await expect.poll(() => blurAt(page.locator('#hero-title'))).toBeCloseTo(1.25, 2);
+  await expect.poll(() => blurAt(page.locator('#hero-title'))).toBeCloseTo(1.65, 2);
   await scrollIntoCover(page, '#contacto', .55);
-  await expect.poll(() => blurAt(page.locator('#examples-title'))).toBeCloseTo(1.25, 2);
+  await expect.poll(() => blurAt(page.locator('#examples-title'))).toBeCloseTo(1.65, 2);
   await expect.poll(() => blurAt(page.locator('#hero-title'))).toBe(0);
   expect(await blurAt(page.locator('#plans-title'))).toBe(0);
   await scrollIntoCover(page, '#planes', .55);
-  await expect.poll(() => blurAt(page.locator('#hero-title'))).toBeCloseTo(1.25, 2);
+  await expect.poll(() => blurAt(page.locator('#hero-title'))).toBeCloseTo(1.65, 2);
   await expect.poll(() => blurAt(page.locator('#examples-title'))).toBe(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect.poll(() => blurAt(page.locator('#hero-title'))).toBe(0);

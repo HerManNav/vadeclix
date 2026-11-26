@@ -172,7 +172,7 @@ test('keeps building brightness steady through the rotation angles that used to 
   }
 });
 
-test('renders the map off the main thread and suspends it throughout a scroll', async ({ page }) => {
+test('keeps the worker map rotating during visible scroll and pauses it when covered', async ({ page }) => {
   await requireWorkerMap(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
@@ -192,19 +192,23 @@ test('renders the map off the main thread and suspends it throughout a scroll', 
   await page.goto('/');
   await expect(page.locator('.city-map')).toHaveAttribute('data-rendered', 'true');
 
-  const samples = await page.evaluate(async () => {
-    const commands = [];
+  const animated = await page.locator('.city-map').evaluate(async (canvas) => {
     window.mapCommands.length = 0;
-    for (let y = 5; y <= 120; y += 5) {
+    let firstFrame;
+    let changed = false;
+    // Sample while moving down and back. The visible map must keep changing.
+    for (const y of [5, 20, 35, 50, 65, 80, 65, 50, 35, 20, 5]) {
       window.scrollTo({ top: y, behavior: 'instant' });
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      commands.push(window.mapCommands.join(','));
+      const frame = canvas.toDataURL();
+      firstFrame ??= frame;
+      changed ||= frame !== firstFrame;
     }
-    return commands;
+    return changed;
   });
   await expect(page.locator('.city-map')).toBeInViewport();
-  expect([...new Set(samples)]).toEqual(['pause']);
-  await expect.poll(() => page.evaluate(() => window.mapCommands)).toEqual(['pause', 'resume']);
+  expect(animated).toBe(true);
+  expect(await page.evaluate(() => window.mapCommands)).toEqual([]);
   expect(await page.evaluate(() => window.mapDraws)).toBe(0);
 
   await test.step('keep the worker paused under the plans slide until the map is uncovered', async () => {
@@ -212,7 +216,7 @@ test('renders the map off the main thread and suspends it throughout a scroll', 
       window.mapCommands.length = 0;
       const edge = document.querySelector('#planes').getBoundingClientRect().top;
       const header = document.querySelector('.site-header').getBoundingClientRect().bottom;
-      window.scrollBy({ top: edge - header + 1, behavior: 'instant' });
+      window.scrollBy({ top: edge - header + 4, behavior: 'instant' });
     });
     await expect(page.locator('.city-map')).toBeInViewport();
     expect(await page.evaluate(() => {
@@ -221,15 +225,14 @@ test('renders the map off the main thread and suspends it throughout a scroll', 
       return document.querySelector('#planes').getBoundingClientRect().top <= Math.max(header, mapTop);
     })).toBe(true);
     await expect.poll(() => page.evaluate(() => window.mapCommands)).toEqual(['pause']);
-    // Stay idle longer than the worker's resume delay while the map is covered.
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(200);
     expect(await page.evaluate(() => window.mapCommands)).toEqual(['pause']);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await expect.poll(() => page.evaluate(() => window.mapCommands)).toEqual(['pause', 'resume']);
   });
 });
 
-test('keeps the static map through a touch that begins during worker startup', async ({ page }) => {
+test('starts the map even if a touch is held when the worker becomes ready', async ({ page }) => {
   await requireWorkerMap(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
@@ -247,16 +250,10 @@ test('keeps the static map through a touch that begins during worker startup', a
   await page.goto('/');
   await page.waitForFunction(() => window.releaseWorker);
   const canvas = page.locator('.city-map');
-  const fallback = page.locator('.map-fallback');
   await page.dispatchEvent('body', 'touchstart', { touches: [{ identifier: 1, clientX: 60, clientY: 90 }] });
   await page.evaluate(() => window.releaseWorker());
-  // Hold beyond the idle delay. An active finger must keep the static poster visible.
-  await page.waitForTimeout(900);
-  await expect(canvas).not.toHaveAttribute('data-rendered');
-  await expect(fallback).toBeVisible();
-
-  await page.dispatchEvent('body', 'touchend', { touches: [] });
   await expect(canvas).toHaveAttribute('data-rendered', 'true');
+  await page.dispatchEvent('body', 'touchend', { touches: [] });
 });
 
 test('keeps the map visible if the animation worker fails to load', async ({ page }) => {

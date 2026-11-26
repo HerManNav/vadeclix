@@ -185,34 +185,37 @@ function setupMap() {
   if (!art) return;
   const canvas = art.querySelector('canvas');
   if (!window.Worker || !canvas.transferControlToOffscreen) return;
-  const nextSlide = art.closest('[data-slide]')?.nextElementSibling;
-  const header = document.querySelector('.site-header');
+  const range = document.createElement('span');
+  range.className = 'map-visibility-range';
+  range.setAttribute('aria-hidden', 'true');
+  art.closest('[data-slide]').append(range);
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let visible = false;
-  let touching = false;
-  let timer;
+  let covered = false;
   let worker;
   let ready = false;
-  let idle = false;
   let running = false;
   let failed = false;
   let painted = false;
 
   function fallback() {
     failed = true;
-    clearTimeout(timer);
     worker?.terminate();
     delete canvas.dataset.rendered;
   }
 
-  function start() {
-    // A pinned map can intersect the viewport while the next slide covers it.
-    // Check once at idle, outside the scroll handler.
-    const bounds = art.getBoundingClientRect();
-    const visibleTop = Math.max(bounds.top, header?.getBoundingClientRect().bottom ?? 0);
-    const visibleBottom = Math.min(bounds.bottom, nextSlide?.getBoundingClientRect().top ?? Infinity);
-    if (visibleBottom <= visibleTop) return;
-    idle = true;
+  function sync() {
+    if (motion.matches) delete canvas.dataset.rendered;
+    if (failed) return;
+    const shouldRun = visible && !covered && !motion.matches && !document.hidden;
+    if (!shouldRun) {
+      if (running) {
+        running = false;
+        worker.postMessage('pause');
+      }
+      return;
+    }
+
     if (!worker) {
       try {
         worker = new Worker('/city-map.js', { type: 'module' });
@@ -220,7 +223,7 @@ function setupMap() {
         worker.onmessage = ({ data }) => {
           if (data === 'ready') {
             ready = true;
-            if (idle) start();
+            sync();
           } else if (data === 'painted') {
             painted = true;
             if (running && !failed) canvas.dataset.rendered = 'true';
@@ -231,48 +234,25 @@ function setupMap() {
       } catch {
         fallback();
       }
-    } else if (ready && !running && !failed) {
+    } else if (ready && !running) {
       running = true;
       worker.postMessage('resume');
       if (painted) canvas.dataset.rendered = 'true';
     }
   }
 
-  function schedule() {
-    idle = false;
-    clearTimeout(timer);
-    if (running && !failed) {
-      running = false;
-      worker.postMessage('pause');
+  const visibility = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.target === art) visible = entry.isIntersecting;
+      // This range ends when the plans panel reaches the header, even after a direct jump.
+      else covered = !entry.isIntersecting;
     }
-    if (motion.matches) delete canvas.dataset.rendered;
-    if (failed || !visible || touching || motion.matches || document.hidden) return;
-    timer = setTimeout(start, worker ? 220 : 700);
-  }
-
-  function touch(event) {
-    const pressed = event.touches.length > 0;
-    if (touching === pressed) return;
-    touching = pressed;
-    if (visible) schedule();
-  }
-  for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
-    window.addEventListener(type, touch, { passive: true });
-  }
-  function scrolling() { if (visible && !touching) schedule(); }
-  window.addEventListener('scroll', scrolling, { passive: true });
-  window.addEventListener('wheel', scrolling, { passive: true });
-  window.addEventListener('resize', schedule);
-  const visibility = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    schedule();
+    sync();
   });
   visibility.observe(art);
-  motion.addEventListener('change', schedule);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) touching = false;
-    schedule();
-  });
+  visibility.observe(range);
+  motion.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
 }
 
 setupPlans();
