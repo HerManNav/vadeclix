@@ -1,14 +1,18 @@
 import { expect, test } from '@playwright/test';
 
 // A section's text, canvas and cards inherit the visual effect of a filtered ancestor.
-function blurAt(locator) {
+function blurStrengthAt(locator) {
   return locator.evaluate((element) => {
-    let radius = 0;
     for (let node = element; node; node = node.parentElement) {
-      const match = getComputedStyle(node).filter.match(/blur\(([\d.]+)px\)/u);
-      if (match) radius = Math.max(radius, Number(match[1]));
+      const filter = getComputedStyle(node).filter;
+      if (filter === 'blur(1.65px)') return 1;
+      const reference = filter.match(/#(slide-blur-\d+)/u);
+      if (reference) {
+        const composite = document.getElementById(reference[1]).querySelector('feComposite');
+        return Number(composite.getAttribute('k2'));
+      }
     }
-    return radius;
+    return 0;
   });
 }
 
@@ -112,37 +116,37 @@ test('softens the outgoing content during each cover and sharpens it when scroll
     ['#contacto', ['#examples-title', '.example-card'], '#contact-title'],
   ];
   for (const [incoming, outgoingDetails, incomingHeading] of handoffs) {
-    const headingBlur = () => blurAt(page.locator(outgoingDetails[0]));
-    await scrollIntoCover(page, incoming, 0);
-    await expect.poll(headingBlur).toBe(0);
-    await scrollIntoCover(page, incoming, .30);
-    await expect.poll(headingBlur).toBeCloseTo(1, 2);
-    await scrollIntoCover(page, incoming, .55);
-    for (const selector of outgoingDetails) {
-      const radius = () => blurAt(page.locator(selector).first());
-      await expect.poll(radius, { message: selector + ' softens behind ' + incoming }).toBeCloseTo(1.65, 2);
+    const headingBlur = () => blurStrengthAt(page.locator(outgoingDetails[0]));
+    const ramp = [[0, 0], [.18, .2], [.34, .4], [.5, .6], [.66, .8], [.81, 1]];
+    for (const [fraction, blur] of ramp) {
+      await scrollIntoCover(page, incoming, fraction);
+      await expect.poll(headingBlur).toBeCloseTo(blur, 2);
     }
-    expect(await blurAt(page.locator(incomingHeading))).toBe(0);
-    expect(await blurAt(page.locator('.site-header'))).toBe(0);
-    expect(await blurAt(page.locator('.callback-form'))).toBe(0);
-    expect(await blurAt(page.locator('.copyright'))).toBe(0);
-    await scrollIntoCover(page, incoming, .30);
-    await expect.poll(headingBlur).toBeCloseTo(1, 2);
-    await scrollIntoCover(page, incoming, 0);
-    await expect.poll(headingBlur).toBe(0);
+    for (const selector of outgoingDetails) {
+      const softness = () => blurStrengthAt(page.locator(selector).first());
+      await expect.poll(softness, { message: selector + ' softens behind ' + incoming }).toBe(1);
+    }
+    expect(await blurStrengthAt(page.locator(incomingHeading))).toBe(0);
+    expect(await blurStrengthAt(page.locator('.site-header'))).toBe(0);
+    expect(await blurStrengthAt(page.locator('.callback-form'))).toBe(0);
+    expect(await blurStrengthAt(page.locator('.copyright'))).toBe(0);
+    for (const [fraction, blur] of ramp.slice(0, -1).reverse()) {
+      await scrollIntoCover(page, incoming, fraction);
+      await expect.poll(headingBlur).toBeCloseTo(blur, 2);
+    }
   }
   // A fast thumb drag can cross several panel boundaries before the next frame.
-  await scrollIntoCover(page, '#planes', .55);
-  await expect.poll(() => blurAt(page.locator('#hero-title'))).toBeCloseTo(1.65, 2);
-  await scrollIntoCover(page, '#contacto', .55);
-  await expect.poll(() => blurAt(page.locator('#examples-title'))).toBeCloseTo(1.65, 2);
-  await expect.poll(() => blurAt(page.locator('#hero-title'))).toBe(0);
-  expect(await blurAt(page.locator('#plans-title'))).toBe(0);
-  await scrollIntoCover(page, '#planes', .55);
-  await expect.poll(() => blurAt(page.locator('#hero-title'))).toBeCloseTo(1.65, 2);
-  await expect.poll(() => blurAt(page.locator('#examples-title'))).toBe(0);
+  await scrollIntoCover(page, '#planes', .58);
+  await expect.poll(() => blurStrengthAt(page.locator('#hero-title'))).toBe(.7);
+  await scrollIntoCover(page, '#contacto', .58);
+  await expect.poll(() => blurStrengthAt(page.locator('#examples-title'))).toBe(.7);
+  await expect.poll(() => blurStrengthAt(page.locator('#hero-title'))).toBe(0);
+  expect(await blurStrengthAt(page.locator('#plans-title'))).toBe(0);
+  await scrollIntoCover(page, '#planes', .58);
+  await expect.poll(() => blurStrengthAt(page.locator('#hero-title'))).toBe(.7);
+  await expect.poll(() => blurStrengthAt(page.locator('#examples-title'))).toBe(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(() => blurAt(page.locator('#hero-title'))).toBe(0);
+  await expect.poll(() => blurStrengthAt(page.locator('#hero-title'))).toBe(0);
 });
 
 test('keeps plans clear during keyboard navigation and leaves space after the cards', async ({ page }, testInfo) => {
@@ -166,10 +170,10 @@ test('keeps plans clear during keyboard navigation and leaves space after the ca
   await page.evaluate(() => new Promise(requestAnimationFrame));
   await scrollIntoCover(page, '#plantillas', .55);
   await expect(interest).toBeFocused();
-  await expect.poll(() => blurAt(interest)).toBe(0);
+  await expect.poll(() => blurStrengthAt(interest)).toBe(0);
   await expect(plans).toHaveCSS('transform', 'none');
   await interest.blur();
-  await expect.poll(() => blurAt(interest)).toBeGreaterThan(.2);
+  await expect.poll(() => blurStrengthAt(interest)).toBeGreaterThan(.2);
   await expect(templates.locator('.example-type')).toHaveText(['Floristería', 'Reparación de calzado', 'Tienda de maquetas']);
 });
 

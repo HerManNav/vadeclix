@@ -1,22 +1,61 @@
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const coverBlurLevels = 10;
+
+function addCoverBlurFilters() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.classList.add('cover-blur-definitions');
+  svg.setAttribute('aria-hidden', 'true');
+  // Blend a fixed blur with the original pixels so small changes remain visible.
+  svg.innerHTML = Array.from({ length: coverBlurLevels - 1 }, (_, index) => {
+    const level = index + 1;
+    const mix = level / coverBlurLevels;
+    return `<filter id="slide-blur-${level}" x="-2%" y="-4%" width="104%" height="108%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1.65" result="soft"/>
+      <feComposite in="soft" in2="SourceGraphic" operator="arithmetic" k2="${mix}" k3="${1 - mix}"/>
+    </filter>`;
+  }).join('');
+  document.body.append(svg);
+}
 
 function observeCoverBlur(slide) {
-  const inView = {};
+  const inView = [];
+  let level = 0;
+  let lastCrossing = -Infinity;
+  let pending;
+
+  function applyBlur(fast = false) {
+    const filter = fast || level === coverBlurLevels
+      ? `blur(${1.65 * level / coverBlurLevels}px)`
+      : `url(#slide-blur-${level})`;
+    slide.style.setProperty('--cover-blur', filter);
+  }
+
   const crossings = new IntersectionObserver((entries) => {
     for (const { target, isIntersecting } of entries) {
-      inView[target.dataset.coverMark] = isIntersecting;
+      inView[Number(target.dataset.coverMark)] = isIntersecting;
     }
-    // The marks are less than one viewport apart. During overlap, the first
-    // has passed the top while the last is still on screen, even after a jump.
-    if (!inView.start && inView.end) {
-      slide.dataset.softness = inView.middle ? 'light' : 'full';
+    // While the final mark is visible, an earlier mark can only leave at the top.
+    // The first visible mark counts how many crossings the scroll has passed.
+    const nextLevel = inView[coverBlurLevels] ? inView.indexOf(true) : 0;
+    if (nextLevel === level) return;
+    level = nextLevel;
+    clearTimeout(pending);
+    const now = performance.now();
+    const fast = now - lastCrossing < 100;
+    lastCrossing = now;
+    if (level > 0) {
+      // Keep rapid input on the browser's simpler filter until the gesture slows.
+      applyBlur(fast);
+      if (fast) pending = setTimeout(applyBlur, 140);
     } else {
-      delete slide.dataset.softness;
+      slide.style.removeProperty('--cover-blur');
     }
   });
-  for (const point of ['start', 'middle', 'end']) {
+  for (let index = 0; index <= coverBlurLevels; index++) {
     const mark = document.createElement('span');
-    mark.dataset.coverMark = point;
+    const cover = index === coverBlurLevels ? 1 : .78 * (index + 1) / coverBlurLevels;
+    mark.dataset.coverMark = index;
+    mark.style.setProperty('--remaining-cover', 1 - cover);
     mark.setAttribute('aria-hidden', 'true');
     slide.append(mark);
     crossings.observe(mark);
@@ -35,6 +74,7 @@ export function setupSlideCovers() {
       slide.dataset.cover = '';
     }
   });
+  if (window.IntersectionObserver) addCoverBlurFilters();
   document.querySelectorAll('[data-slide]:not(:last-child) > section').forEach((section) => {
     observer.observe(section, { box: 'border-box' });
     if (window.IntersectionObserver) observeCoverBlur(section.parentElement);

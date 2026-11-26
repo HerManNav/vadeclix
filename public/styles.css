@@ -37,6 +37,7 @@ summary::-webkit-details-marker { display: none; }
 .container { width: min(100% - var(--gutter) * 2, 75rem); margin-inline: auto; }
 .page-slide { position: relative; isolation: isolate; }
 [data-slide] > .map-visibility-range { position: absolute; top: 0; left: 0; width: 1px; height: 1px; visibility: hidden; pointer-events: none; }
+.cover-blur-definitions { position: absolute; top: 0; left: 0; width: 0; height: 0; }
 [data-cover-mark] { display: none; }
 /* Keep the original gallery bookmark at the same document position as #plantillas. */
 #ejemplos { position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px; pointer-events: none; }
@@ -60,17 +61,13 @@ summary::-webkit-details-marker { display: none; }
     position: absolute;
     display: block;
     inset-inline-start: 0;
-    top: calc(var(--slide-height) - var(--header-height) - var(--remaining-cover, 0px));
+    top: calc(var(--slide-height) - var(--header-height) - var(--cover-distance) * var(--remaining-cover));
     width: 1px;
     height: 1px;
     visibility: hidden;
     pointer-events: none;
   }
-  [data-cover-mark="start"] { --remaining-cover: calc(.82 * var(--cover-distance)); }
-  [data-cover-mark="middle"] { --remaining-cover: calc(.57 * var(--cover-distance)); }
-  [data-cover] > section > .container { transition: filter 100ms ease-out; }
-  [data-softness="light"] > section > .container { filter: blur(1px); }
-  [data-softness="full"] > section > .container { filter: blur(1.65px); }
+  [data-cover] > section > .container { filter: var(--cover-blur, none); transition: filter 75ms ease-out; }
   [data-cover] > section:has(:focus-visible) > .container { filter: none; transition: none; }
 }
 .skip-link { position: fixed; z-index: 12; top: .625rem; left: .625rem; padding: .75rem 1rem; border-radius: .5rem; background: var(--accent); color: var(--ink); transform: translateY(-160%); }
