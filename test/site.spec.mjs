@@ -95,7 +95,7 @@ test('keeps navigation visible and opens FAQ, contact channels and legal informa
   const header = page.getByRole('banner');
   await header.getByRole('link', { name: 'Contacto' }).click();
   await expect(page).toHaveURL(/#contacto$/u);
-  const contact = page.getByRole('region', { name: '¡Hablemos!' });
+  const contact = page.getByRole('region', { name: '¡Hablamos!' });
   await expect(contact.getByRole('link', { name: 'Teléfono / WhatsApp +34 623 055 696' })).toHaveAttribute('href', 'https://wa.me/34623055696');
   await expect(contact.getByRole('link', { name: /623 055 696/u })).toHaveCount(1);
   await expect(page.getByRole('link', { name: /clientes@vadeclix.es/u })).toHaveAttribute('href', 'mailto:clientes@vadeclix.es');
