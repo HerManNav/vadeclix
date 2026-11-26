@@ -61,7 +61,7 @@ The map uses local assets and shows the landmarks through geometry. Its 4.7-seco
 
 Tower facets keep a fixed shade as the camera rotates. Wall outlines narrow with the projected width of each face, including sloping spires. Within the map's short rotation arc, the illustration uses the resting view to layer buildings and spires. The renderer sets that order once so overlapping rooftops stay in front of the same neighbors while their geometry turns. The animation draws at 1.5× resolution to smooth fine roof outlines on desktop and mobile.
 
-After renderer changes, run the rotation regressions in `test/assets.spec.mjs`. They cover map painting during gestures and check nearby frames at angles where the Sagrada Família, Torre Glòries, edge-on walls and three groups of waterfront rooftops previously flashed.
+The homepage displays the static map immediately and listens for input before it loads the animation. An active touch or scroll postpones renderer startup, including when a gesture begins during the module download. After renderer changes, run `test/assets.spec.mjs`. It checks map painting during gestures and compares nearby frames at angles where the Sagrada Família, Torre Glòries, edge-on walls and three groups of waterfront rooftops previously flashed.
 
 The current map uses three matte violet materials across neighborhood buildings and landmarks. Each material defines a shaded wall, a lit wall and a roof. A shared outline, recessed attics on wider buildings and sparse façade bands keep detail readable at phone size.
 
@@ -146,7 +146,7 @@ Both suites use disposable databases and fictitious callbacks. Playwright starts
 | `test/scroll.spec.mjs` | Native Chromium scrollbar drags and emulated touch swipes, including reversals. These tests sample visible headings during input to catch content drifting relative to the document. |
 | `test/assets.spec.mjs` | Live brand placements, visual agreement between SVG and GIF, agreement between the canvas map and its WebP fallback, missing renderer and runtime reduced-motion changes. |
 
-For scroll changes, run `npm run test:e2e -- test/scroll.spec.mjs` and inspect a Chromium Performance trace. Compare the same scrollbar drag and touch swipes in both directions, starting at the top with the same viewport and cookie state. Include a 4× CPU slowdown on the phone profile. Check frame intervals and canvas draws during input as well as the final scroll position.
+For scroll changes, run `npm run test:e2e -- test/scroll.spec.mjs` and inspect a Chromium Performance trace. Compare the same scrollbar drag and touch swipes in both directions, starting at the top with the same viewport and cookie state. Repeat immediately on a fresh page load and after the map starts rotating. Include a 4× CPU slowdown on the phone profile. Check frame intervals and canvas draws during input as well as the final scroll position.
 
 When changing the pricing or FAQ, check the same commercial terms in `public/legal.html`. When changing motion, cover both pointer and keyboard navigation with and without reduced motion. Regenerate the WebP if you change the map's resting artwork. Regenerate the marketing GIF when the brand SVG changes. Review the rendered artwork as well as the automated checks.
 

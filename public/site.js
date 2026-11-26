@@ -183,23 +183,60 @@ function setupCookies() {
 function setupMap() {
   const art = document.querySelector('.hero-art');
   if (!art) return;
+  const canvas = art.querySelector('canvas');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let loadRequested = false;
+  let visible = false;
+  let touching = false;
+  let revision = 0;
+  let timer;
+  let setRunning;
 
-  async function loadMap() {
-    if (motion.matches || loadRequested) return;
-    loadRequested = true;
-    try {
-      const { animateCity } = await import('./city-map.js');
-      animateCity(art.querySelector('canvas'), motion);
-    } catch {
-      // The static illustration remains available if the renderer is unavailable.
-      loadRequested = false;
+  async function start(afterRevision) {
+    if (!setRunning) {
+      try {
+        const { createCityAnimation } = await import('./city-map.js');
+        if (revision !== afterRevision) return;
+        setRunning = createCityAnimation(canvas);
+      } catch {
+        // The static illustration stays visible when the renderer is unavailable.
+        return;
+      }
     }
+    setRunning?.(true);
   }
-  const visibility = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) loadMap(); });
+
+  function schedule() {
+    const afterRevision = ++revision;
+    clearTimeout(timer);
+    setRunning?.(false);
+    if (motion.matches) delete canvas.dataset.rendered;
+    if (!visible || touching || motion.matches || document.hidden) return;
+    // The first visitor gesture can begin while the page or map module is still loading.
+    timer = setTimeout(() => start(afterRevision), setRunning ? 220 : 700);
+  }
+
+  function touch(event) {
+    const pressed = event.touches.length > 0;
+    if (touching === pressed) return;
+    touching = pressed;
+    if (visible) schedule();
+  }
+  for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+    window.addEventListener(type, touch, { passive: true });
+  }
+  function scrolling() { if (visible && !touching) schedule(); }
+  window.addEventListener('scroll', scrolling, { passive: true });
+  window.addEventListener('wheel', scrolling, { passive: true });
+  const visibility = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    schedule();
+  });
   visibility.observe(art);
-  motion.addEventListener('change', loadMap);
+  motion.addEventListener('change', schedule);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) touching = false;
+    schedule();
+  });
 }
 
 setupPlans();

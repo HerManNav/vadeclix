@@ -137,10 +137,11 @@ function makeCity() {
   };
 }
 
-const city = makeCity();
 const restingYaw = -.32;
+let city;
 
 function createMapRenderer(ctx) {
+  city ??= makeCity();
   // The camera rocks over a short arc. Keep overlapping lots layered as in the
   // resting illustration, even when their ground anchors cross in projection.
   const depthX = Math.sin(restingYaw);
@@ -538,7 +539,7 @@ export function paintCity(canvas, yaw = restingYaw, density = 1) {
   return true;
 }
 
-export function animateCity(canvas, motion) {
+export function createCityAnimation(canvas) {
   // Supersample fine roof outlines on standard-density displays too.
   const draw = prepareCity(canvas, 1.5);
   if (!draw) return;
@@ -548,35 +549,6 @@ export function animateCity(canvas, motion) {
   let lastFrame;
   let lastPaint = -Infinity;
   let frame;
-  let resumeTimer;
-  let visible = false;
-  const visibility = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    if (visible && window.scrollY > 0) pauseForScroll();
-    sync();
-  });
-
-  // Keep the last painted frame on screen while the browser handles the gesture and momentum.
-  function pauseForScroll() {
-    if (!visible || document.hidden || motion.matches) return;
-    clearTimeout(resumeTimer);
-    resumeTimer = setTimeout(() => {
-      resumeTimer = undefined;
-      sync();
-    }, 220);
-    if (frame !== undefined) sync();
-  }
-
-  function sync() {
-    if (visible && !document.hidden && !motion.matches && resumeTimer === undefined) {
-      frame ??= requestAnimationFrame(rotate);
-    } else {
-      cancelAnimationFrame(frame);
-      frame = undefined;
-      lastFrame = undefined;
-      if (motion.matches) delete canvas.dataset.rendered;
-    }
-  }
 
   function rotate(time) {
     elapsed += time - (lastFrame ?? time);
@@ -592,11 +564,13 @@ export function animateCity(canvas, motion) {
     frame = requestAnimationFrame(rotate);
   }
 
-  visibility.observe(canvas);
-  window.addEventListener('touchstart', pauseForScroll, { passive: true });
-  window.addEventListener('wheel', pauseForScroll, { passive: true });
-  window.addEventListener('scroll', pauseForScroll, { passive: true });
-  document.addEventListener('visibilitychange', sync);
-  motion.addEventListener('change', sync);
-  sync();
+  return function setRunning(running) {
+    if (running) {
+      frame ??= requestAnimationFrame(rotate);
+    } else if (frame !== undefined) {
+      cancelAnimationFrame(frame);
+      frame = undefined;
+      lastFrame = undefined;
+    }
+  };
 }

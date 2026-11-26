@@ -195,6 +195,31 @@ test('suspends visible map redraws during sustained scrolling and resumes after 
   await expect.poll(() => page.evaluate(() => window.mapDraws)).toBeGreaterThan(samples[0]);
 });
 
+test('keeps the static map through a touch that begins during the module download', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
+  const download = Promise.withResolvers();
+  await page.route('**/city-map.js', async (route) => {
+    await download.promise;
+    await route.continue();
+  });
+  const requested = page.waitForRequest('**/city-map.js');
+  await page.goto('/');
+  await requested;
+  const canvas = page.locator('.city-map');
+  const fallback = page.locator('.map-fallback');
+  await page.dispatchEvent('body', 'touchstart', { touches: [{ identifier: 1, clientX: 60, clientY: 90 }] });
+  const loaded = page.waitForResponse('**/city-map.js');
+  download.resolve();
+  await loaded;
+  await page.clock.runFor(1100);
+  await expect(canvas).not.toHaveAttribute('data-rendered');
+  await expect(fallback).toBeVisible();
+
+  await page.dispatchEvent('body', 'touchend', { touches: [] });
+  await expect(canvas).toHaveAttribute('data-rendered', 'true');
+});
+
 test('keeps the map visible if the animation module fails to load', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.route('**/city-map.js', (route) => route.abort());
