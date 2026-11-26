@@ -276,7 +276,7 @@ function setupMap() {
 
   canvas.addEventListener('pointerdown', (event) => {
     if (!running || !painted || drag || !event.isPrimary || event.button !== 0) return;
-    const turnWidth = canvas.clientWidth * (event.pointerType === 'touch' ? .95 : .8);
+    const turnWidth = canvas.clientWidth * (event.pointerType === 'touch' ? 1.9 : 1.6);
     const radiansPerPixel = 2 * Math.PI / turnWidth;
     drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, radiansPerPixel, active: false };
     canvas.setPointerCapture(event.pointerId);

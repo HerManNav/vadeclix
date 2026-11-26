@@ -264,7 +264,7 @@ test('starts the map even if a touch is held when the worker becomes ready', asy
   await page.dispatchEvent('body', 'touchend', { touches: [] });
 });
 
-test('drags the map through a full turn with the primary pointer and returns to rest', async ({ page, context, baseURL, browserName, hasTouch }) => {
+test('drags the map through a half turn with the primary pointer and returns to rest', async ({ page, context, baseURL, browserName, hasTouch }) => {
   await requireWorkerMap(page);
   test.skip(hasTouch && browserName !== 'chromium', 'Native touch sequences use the Chromium DevTools Protocol.');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -310,18 +310,16 @@ test('drags the map through a full turn with the primary pointer and returns to 
   await move(x);
   await page.waitForTimeout(100);
   const start = await frame();
-  const turnWidth = bounds.width * (hasTouch ? .95 : .8);
+  const turnWidth = bounds.width * (hasTouch ? 1.9 : 1.6);
   const dragTo = (turns) => move(x + turnWidth * turns);
   let previous = start;
-  for (const waypoints of [[.25, .5, .75, 1], [.75, .5, .25, 0]]) {
-    for (const turns of waypoints) {
-      await dragTo(turns);
-      await expect.poll(async () => difference(await frame(), previous)).toBeGreaterThan(5);
-      previous = await frame();
-    }
-    // Emulated touch coordinates can round the turn by a pixel.
-    expect(difference(previous, start)).toBeLessThan(10);
+  for (const turns of [.25, .5, .25, 0]) {
+    await dragTo(turns);
+    await expect.poll(async () => difference(await frame(), previous)).toBeGreaterThan(5);
+    previous = await frame();
   }
+  // Dragging back to the starting point restores the initial view.
+  expect(difference(previous, start)).toBeLessThan(10);
 
   await dragTo(.5);
   await expect.poll(async () => difference(await frame(), start)).toBeGreaterThan(5);
