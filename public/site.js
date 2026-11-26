@@ -184,35 +184,62 @@ function setupMap() {
   const art = document.querySelector('.hero-art');
   if (!art) return;
   const canvas = art.querySelector('canvas');
+  if (!window.Worker || !canvas.transferControlToOffscreen) return;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let visible = false;
   let touching = false;
-  let revision = 0;
   let timer;
-  let setRunning;
+  let worker;
+  let ready = false;
+  let idle = false;
+  let running = false;
+  let failed = false;
+  let painted = false;
 
-  async function start(afterRevision) {
-    if (!setRunning) {
+  function fallback() {
+    failed = true;
+    clearTimeout(timer);
+    worker?.terminate();
+    delete canvas.dataset.rendered;
+  }
+
+  function start() {
+    idle = true;
+    if (!worker) {
       try {
-        const { createCityAnimation } = await import('./city-map.js');
-        if (revision !== afterRevision) return;
-        setRunning = createCityAnimation(canvas);
+        worker = new Worker('/city-map.js', { type: 'module' });
+        worker.onerror = fallback;
+        worker.onmessage = ({ data }) => {
+          if (data === 'ready') {
+            ready = true;
+            if (idle) start();
+          } else if (data === 'painted') {
+            painted = true;
+            if (running && !failed) canvas.dataset.rendered = 'true';
+          } else if (data === 'unavailable') fallback();
+        };
+        const surface = canvas.transferControlToOffscreen();
+        worker.postMessage(surface, [surface]);
       } catch {
-        // The static illustration stays visible when the renderer is unavailable.
-        return;
+        fallback();
       }
+    } else if (ready && !running && !failed) {
+      running = true;
+      worker.postMessage('resume');
+      if (painted) canvas.dataset.rendered = 'true';
     }
-    setRunning?.(true);
   }
 
   function schedule() {
-    const afterRevision = ++revision;
+    idle = false;
     clearTimeout(timer);
-    setRunning?.(false);
+    if (running && !failed) {
+      running = false;
+      worker.postMessage('pause');
+    }
     if (motion.matches) delete canvas.dataset.rendered;
-    if (!visible || touching || motion.matches || document.hidden) return;
-    // The first visitor gesture can begin while the page or map module is still loading.
-    timer = setTimeout(() => start(afterRevision), setRunning ? 220 : 700);
+    if (failed || !visible || touching || motion.matches || document.hidden) return;
+    timer = setTimeout(start, worker ? 220 : 700);
   }
 
   function touch(event) {

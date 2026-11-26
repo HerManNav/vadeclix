@@ -539,7 +539,7 @@ export function paintCity(canvas, yaw = restingYaw, density = 1) {
   return true;
 }
 
-export function createCityAnimation(canvas) {
+function createCityAnimation(canvas) {
   // Supersample fine roof outlines on standard-density displays too.
   const draw = prepareCity(canvas, 1.5);
   if (!draw) return;
@@ -547,30 +547,49 @@ export function createCityAnimation(canvas) {
   const loop = 16_000;
   let elapsed = 0;
   let lastFrame;
-  let lastPaint = -Infinity;
   let frame;
+  let painted = false;
 
-  function rotate(time) {
+  function rotate() {
+    const time = performance.now();
     elapsed += time - (lastFrame ?? time);
     lastFrame = time;
-    if (time - lastPaint >= 40) {
-      const progress = Math.min(elapsed / entrance, 1);
-      const eased = progress * progress * (3 - 2 * progress);
-      const drift = elapsed < entrance ? .355 * Math.sin(eased * Math.PI) : .16 * (1 - Math.cos((elapsed - entrance) / loop * Math.PI * 2));
-      draw(restingYaw + drift);
-      if (!canvas.dataset.rendered) canvas.dataset.rendered = 'true';
-      lastPaint = time;
+    const progress = Math.min(elapsed / entrance, 1);
+    const eased = progress * progress * (3 - 2 * progress);
+    const drift = elapsed < entrance ? .355 * Math.sin(eased * Math.PI) : .16 * (1 - Math.cos((elapsed - entrance) / loop * Math.PI * 2));
+    draw(restingYaw + drift);
+    if (!painted) {
+      painted = true;
+      self.postMessage('painted');
     }
-    frame = requestAnimationFrame(rotate);
+    frame = setTimeout(rotate, 40);
   }
 
   return function setRunning(running) {
     if (running) {
-      frame ??= requestAnimationFrame(rotate);
+      frame ??= setTimeout(rotate, 0);
     } else if (frame !== undefined) {
-      cancelAnimationFrame(frame);
+      clearTimeout(frame);
       frame = undefined;
       lastFrame = undefined;
+    }
+  };
+}
+
+// The same module also exports paintCity for the static illustration and its visual tests.
+if (typeof document === 'undefined' && typeof self !== 'undefined') {
+  let surface;
+  let setRunning;
+  self.onmessage = ({ data }) => {
+    if (data === 'pause') {
+      setRunning?.(false);
+    } else if (data === 'resume') {
+      setRunning ??= createCityAnimation(surface);
+      if (setRunning) setRunning(true);
+      else self.postMessage('unavailable');
+    } else {
+      surface = data;
+      self.postMessage('ready');
     }
   };
 }

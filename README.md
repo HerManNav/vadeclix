@@ -39,7 +39,7 @@ Each language version uses the same responsive layout on desktop and mobile. The
 | `public/styles.css` | Layout, color, typography, sticky header and cookie notice, and responsive and reduced-motion styles. |
 | `public/site.js` | Accessible pricing tabs, callback submission, cookie preferences and lazy map loading. |
 | `public/motion.js` | Pricing card flip, pointer-reactive dots and callback form highlight. |
-| `public/city-map.js` | Original schematic of Barcelona and its Canvas 2D projection. Landmark geometry uses approximate locations and scale. `paintCity(canvas)` draws the resting view. |
+| `public/city-map.js` | Dedicated worker that draws the rotating Barcelona map on an OffscreenCanvas. The module also exports `paintCity(canvas)` to draw the resting view for the poster and visual tests. |
 | `public/assets/barcelona.webp` | Static map fallback for reduced motion, unavailable JavaScript or failed rendering. If the resting map changes, render `paintCity(canvas, undefined, 1.25)` and export it as WebP at quality `0.87`. |
 | `public/legal.html` | Draft terms, privacy notice and cookie policy. |
 | `server.mjs` | HTTP routes, request limits, native form fallback and static asset serving. |
@@ -61,7 +61,7 @@ The map uses local assets and shows the landmarks through geometry. Its 4.7-seco
 
 Tower facets keep a fixed shade as the camera rotates. Wall outlines narrow with the projected width of each face, including sloping spires. Within the map's short rotation arc, the illustration uses the resting view to layer buildings and spires. The renderer sets that order once so overlapping rooftops stay in front of the same neighbors while their geometry turns. The animation draws at 1.5× resolution to smooth fine roof outlines on desktop and mobile.
 
-The homepage displays the static map immediately and listens for input before it loads the animation. An active touch or scroll postpones renderer startup, including when a gesture begins during the module download. After renderer changes, run `test/assets.spec.mjs`. It checks map painting during gestures and compares nearby frames at angles where the Sagrada Família, Torre Glòries, edge-on walls and three groups of waterfront rooftops previously flashed.
+The homepage displays the static map immediately and listens for input before it loads the animation. An active touch or scroll postpones renderer startup, including when a gesture begins during the worker download. A native scrollbar press can reach the browser before the page receives a scroll event. The worker handles all geometry and canvas drawing so these frames do not block the page's main thread. Browsers without worker canvas support keep the static illustration. After renderer changes, run `test/assets.spec.mjs`. It checks map behavior during gestures and compares nearby frames at angles where the Sagrada Família, Torre Glòries, edge-on walls and three groups of waterfront rooftops previously flashed.
 
 The current map uses three matte violet materials across neighborhood buildings and landmarks. Each material defines a shaded wall, a lit wall and a roof. A shared outline, recessed attics on wider buildings and sparse façade bands keep detail readable at phone size.
 

@@ -62,6 +62,7 @@ test.describe('touch scrolling', () => {
 
   test('tracks native touch swipes to the footer and back with the cookie notice open', async ({ page }) => {
     const stats = await watchHeadings(page);
+    await expect(page.getByRole('region', { name: 'Cookies' })).toBeVisible();
     const cdp = await page.context().newCDPSession(page);
     const { width, height } = page.viewportSize();
     const maxSwipes = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight / (innerHeight * .35)) + 2);

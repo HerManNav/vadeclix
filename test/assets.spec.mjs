@@ -4,6 +4,11 @@ import { expect, test } from '@playwright/test';
 const logo = '/assets/brand.svg';
 const gif = '/brand-assets/vadeclix-fiel.gif';
 
+async function requireWorkerMap(page) {
+  test.skip(!await page.evaluate(() => typeof HTMLCanvasElement.prototype.transferControlToOffscreen === 'function'),
+    'The browser uses the static poster because it has no transferable canvas.');
+}
+
 test('uses the same Fiel mark in the navigation, footer and favicon', async ({ page }) => {
   for (const [url, size] of [['/', 2], ['/legal', 1]]) {
     await page.goto(url);
@@ -167,10 +172,17 @@ test('keeps building brightness steady through the rotation angles that used to 
   }
 });
 
-test('suspends visible map redraws during sustained scrolling and resumes after release', async ({ page }) => {
+test('renders the map off the main thread and suspends it throughout a scroll', async ({ page }) => {
+  await requireWorkerMap(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
     window.mapDraws = 0;
+    window.mapCommands = [];
+    const send = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (message, ...args) {
+      if (message === 'resume' || message === 'pause') window.mapCommands.push(message);
+      return send.call(this, message, ...args);
+    };
     const clear = CanvasRenderingContext2D.prototype.clearRect;
     CanvasRenderingContext2D.prototype.clearRect = function (...args) {
       if (this.canvas.matches('.city-map')) window.mapDraws++;
@@ -179,40 +191,47 @@ test('suspends visible map redraws during sustained scrolling and resumes after 
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Rechazar' }).click();
-  await expect.poll(() => page.evaluate(() => window.mapDraws)).toBeGreaterThan(1);
+  await expect(page.locator('.city-map')).toHaveAttribute('data-rendered', 'true');
 
   const samples = await page.evaluate(async () => {
-    const counts = [];
+    const commands = [];
+    window.mapCommands.length = 0;
     for (let y = 5; y <= 120; y += 5) {
       window.scrollTo({ top: y, behavior: 'instant' });
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      counts.push(window.mapDraws);
+      commands.push(window.mapCommands.join(','));
     }
-    return counts;
+    return commands;
   });
   await expect(page.locator('.city-map')).toBeInViewport();
-  expect(new Set(samples).size).toBe(1);
-  await expect.poll(() => page.evaluate(() => window.mapDraws)).toBeGreaterThan(samples[0]);
+  expect([...new Set(samples)]).toEqual(['pause']);
+  await expect.poll(() => page.evaluate(() => window.mapCommands)).toEqual(['pause', 'resume']);
+  expect(await page.evaluate(() => window.mapDraws)).toBe(0);
 });
 
-test('keeps the static map through a touch that begins during the module download', async ({ page }) => {
+test('keeps the static map through a touch that begins during worker startup', async ({ page }) => {
+  await requireWorkerMap(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.clock.install();
-  const download = Promise.withResolvers();
-  await page.route('**/city-map.js', async (route) => {
-    await download.promise;
-    await route.continue();
+  await page.addInitScript(() => {
+    window.Worker = class extends Worker {
+      constructor(...args) {
+        super(...args);
+        this.addEventListener('message', (event) => {
+          if (event.data !== 'ready' || window.releaseWorker) return;
+          event.stopImmediatePropagation();
+          window.releaseWorker = () => this.dispatchEvent(new MessageEvent('message', { data: 'ready' }));
+        });
+      }
+    };
   });
-  const requested = page.waitForRequest('**/city-map.js');
   await page.goto('/');
-  await requested;
+  await page.waitForFunction(() => window.releaseWorker);
   const canvas = page.locator('.city-map');
   const fallback = page.locator('.map-fallback');
   await page.dispatchEvent('body', 'touchstart', { touches: [{ identifier: 1, clientX: 60, clientY: 90 }] });
-  const loaded = page.waitForResponse('**/city-map.js');
-  download.resolve();
-  await loaded;
-  await page.clock.runFor(1100);
+  await page.evaluate(() => window.releaseWorker());
+  // Hold beyond the idle delay. An active finger must keep the static poster visible.
+  await page.waitForTimeout(900);
   await expect(canvas).not.toHaveAttribute('data-rendered');
   await expect(fallback).toBeVisible();
 
@@ -220,18 +239,40 @@ test('keeps the static map through a touch that begins during the module downloa
   await expect(canvas).toHaveAttribute('data-rendered', 'true');
 });
 
-test('keeps the map visible if the animation module fails to load', async ({ page }) => {
+test('keeps the map visible if the animation worker fails to load', async ({ page }) => {
+  await requireWorkerMap(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.route('**/city-map.js', (route) => route.abort());
-  const failed = page.waitForEvent('requestfailed', (request) => request.url().endsWith('/city-map.js'));
+  await page.addInitScript(() => {
+    window.Worker = class extends Worker {
+      constructor() {
+        super('/missing-worker.js', { type: 'module' });
+        this.addEventListener('error', () => { window.mapWorkerFailed = true; });
+      }
+    };
+  });
   await page.goto('/');
-  await failed;
+  await page.waitForFunction(() => window.mapWorkerFailed);
   await expect(page.locator('.map-fallback')).toBeVisible();
   await expect(page.locator('.city-map')).toBeHidden();
   await expect(page.getByRole('link', { name: 'Ver planes' })).toBeVisible();
 });
 
+test('shows the static map on browsers without transferable canvas', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.transferControlToOffscreen = undefined;
+    window.Worker = class { constructor() { window.attemptedMapWorker = true; } };
+  });
+  await page.clock.install();
+  await page.goto('/');
+  await page.clock.runFor(1200);
+  await expect(page.locator('.map-fallback')).toBeVisible();
+  await expect(page.locator('.city-map')).toBeHidden();
+  expect(await page.evaluate(() => window.attemptedMapWorker)).toBeUndefined();
+});
+
 test('restores the static artwork when motion preferences change, then resumes the canvas', async ({ page }) => {
+  await requireWorkerMap(page);
   await page.goto('/');
   const canvas = page.locator('.city-map');
   const fallback = page.locator('.map-fallback');

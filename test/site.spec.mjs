@@ -233,39 +233,52 @@ test('posts a native callback and shows both prices and the map with JavaScript 
 });
 
 test('renders and rotates the decorative map without moving the hero during scrolling', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   const canvas = page.locator('.city-map');
-  await expect(canvas).toHaveAttribute('data-rendered', 'true');
-  const render = () => canvas.evaluate((element) => element.toDataURL());
-  const firstFrame = await render();
-  await expect.poll(render).not.toBe(firstFrame);
+  if (await canvas.evaluate((element) => typeof element.transferControlToOffscreen === 'function')) {
+    await expect(canvas).toHaveAttribute('data-rendered', 'true');
+    const render = () => canvas.evaluate((element) => element.toDataURL());
+    const firstFrame = await render();
+    await expect.poll(render).not.toBe(firstFrame);
+  } else {
+    const poster = page.locator('img.map-fallback');
+    await expect(poster).toBeVisible();
+    expect(await poster.evaluate((img) => img.decode().then(() => img.naturalWidth))).toBeGreaterThan(0);
+    await expect(canvas).toBeHidden();
+  }
   const art = page.locator('.hero-art');
   await expect(art).toHaveAttribute('aria-hidden', 'true');
   await expect(art).toHaveCSS('pointer-events', 'none');
   await expect(art.getByText(/Sagrada Família|Torre Glòries/iu)).toHaveCount(0);
   await page.evaluate(() => window.scrollTo({ top: 350, behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(350);
   await expect(page.locator('.hero')).toHaveCSS('filter', 'none');
   await expect(page.locator('.hero')).toHaveCSS('transform', 'none');
+  expect(errors).toEqual([]);
 });
 
 test('keeps rotating after the entrance and suspends updates when offscreen', async ({ page }) => {
+  test.skip(!await page.evaluate(() => typeof HTMLCanvasElement.prototype.transferControlToOffscreen === 'function'),
+    'The browser uses the static poster because it has no transferable canvas.');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.clock.install();
   await page.goto('/');
   await dismissCookies(page);
   const canvas = page.locator('.city-map');
   await expect(canvas).toHaveAttribute('data-rendered', 'true');
   await expect(page.getByRole('button', { name: /(?:Pausar|Reanudar) mapa/u })).toHaveCount(0);
   const frame = () => canvas.evaluate((element) => element.toDataURL());
-  await page.clock.fastForward(5000);
+  // The animation clock belongs to the dedicated worker.
+  await page.waitForTimeout(5000);
   const firstLoopFrame = await frame();
-  await page.clock.fastForward(1700);
-  expect(await frame()).not.toBe(firstLoopFrame);
+  await expect.poll(frame).not.toBe(firstLoopFrame);
   await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
-  await page.clock.runFor(100);
+  await expect(canvas).not.toBeInViewport();
+  await page.waitForTimeout(250);
   const paused = await frame();
-  await page.clock.fastForward(1900);
+  await page.waitForTimeout(350);
   expect(await frame()).toBe(paused);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await expect.poll(frame).not.toBe(paused);
