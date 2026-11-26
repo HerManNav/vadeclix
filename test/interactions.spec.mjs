@@ -77,7 +77,7 @@ test('keeps the latest plan face after rapid flips and moves keyboard focus to t
   await expect(form).toHaveAttribute('data-highlight');
 });
 
-test('keeps keyboard-focused content clear during the slide transition and leaves space after plans', async ({ page }, testInfo) => {
+test('keeps plans clear during keyboard navigation and leaves space after the cards', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'Checks transition geometry at the desktop viewport.');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
@@ -99,11 +99,11 @@ test('keeps keyboard-focused content clear during the slide transition and leave
   await expect(plans).toHaveCSS('filter', 'none');
   await expect(plans).toHaveCSS('transform', 'none');
   await interest.blur();
-  await expect(plans).toHaveCSS('filter', /^blur\(/u);
+  await expect(plans).toHaveCSS('filter', 'none');
   await expect(templates.locator('.example-type')).toHaveText(['Floristería', 'Reparación de calzado', 'Tienda de maquetas']);
 });
 
-test('keeps each outgoing section moving continuously through the handoff in both directions', async ({ page }) => {
+test('moves each section by the native scroll distance in both directions', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   await page.getByRole('button', { name: 'Rechazar', exact: true }).click();
@@ -128,9 +128,9 @@ test('keeps each outgoing section moving continuously through the handoff in bot
     for (const [index, next] of samples.slice(1).entries()) {
       const previous = samples[index];
       const scrollDelta = next.scroll - previous.scroll;
-      const movement = (previous.top - next.top) * Math.sign(scrollDelta);
-      expect(movement, `${id} at scroll position ${next.scroll}`).toBeGreaterThanOrEqual(-1);
-      expect(movement, `${id} at scroll position ${next.scroll}`).toBeLessThanOrEqual(Math.abs(scrollDelta) + 1);
+      expect(scrollDelta).not.toBe(0);
+      const movement = previous.top - next.top;
+      expect(Math.abs(movement - scrollDelta), `${id} at scroll position ${next.scroll}`).toBeLessThanOrEqual(1);
     }
   }
 });

@@ -144,37 +144,21 @@ function setupCookies() {
   const opener = document.querySelector('[data-cookie-open]');
   const copyright = document.querySelector('.copyright');
   let openedManually = false;
-  let frame;
   const stored = document.cookie.split(';').map((cookie) => cookie.trim());
   banner.hidden = choices.some((value) => stored.includes(`${name}=${value}`));
   opener.hidden = false;
 
-  function positionBanner() {
-    frame = undefined;
-    if (banner.hidden) return;
-    const clearance = Math.max(0, window.innerHeight - copyright.getBoundingClientRect().top + 8);
-    banner.style.setProperty('--cookie-footer-clearance', `${clearance}px`);
-  }
-
-  function schedulePosition() {
-    if (!banner.hidden) frame ??= requestAnimationFrame(positionBanner);
-  }
-
   const resize = new ResizeObserver(() => {
     if (banner.hidden) return;
     document.documentElement.style.setProperty('--cookie-clearance', `${banner.getBoundingClientRect().height + 32}px`);
-    schedulePosition();
+    banner.parentElement.style.setProperty('--copyright-clearance', `${copyright.offsetHeight + 8}px`);
   });
   resize.observe(banner);
-  resize.observe(copyright.closest('footer'));
-  window.addEventListener('scroll', schedulePosition, { passive: true });
-  window.addEventListener('resize', schedulePosition);
-  schedulePosition();
+  resize.observe(copyright);
 
   opener.addEventListener('click', () => {
     openedManually = true;
     banner.hidden = false;
-    schedulePosition();
     banner.querySelector('h2').focus({ preventScroll: true });
   });
 

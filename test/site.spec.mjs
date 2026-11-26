@@ -34,9 +34,14 @@ test('keeps the copyright visible without extending the document when the cookie
   const height = () => page.evaluate(() => document.documentElement.scrollHeight);
   await page.evaluate(() => document.fonts.ready);
   const initialHeight = await height();
+  const banner = page.getByRole('region', { name: 'Cookies' });
+  for (const top of [0, Math.floor(initialHeight / 2)]) {
+    await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), top);
+    await expect(banner).toBeInViewport({ ratio: 1 });
+    expect(await banner.evaluate((notice) => Math.abs(innerHeight - notice.getBoundingClientRect().bottom - 16))).toBeLessThanOrEqual(1);
+  }
   await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
   const copyright = page.getByText(/^© \d{4} vadeclix$/u);
-  const banner = page.getByRole('region', { name: 'Cookies' });
   await expect(copyright).toBeInViewport();
   await expect.poll(async () => {
     const [notice, lastLine] = await Promise.all([banner.boundingBox(), copyright.boundingBox()]);
@@ -227,7 +232,7 @@ test('posts a native callback and shows both prices and the map with JavaScript 
   } finally { await context.close(); }
 });
 
-test('renders the decorative map, rotates it and blurs it as the plans slide into view', async ({ page }) => {
+test('renders and rotates the decorative map without moving the hero during scrolling', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   const canvas = page.locator('.city-map');
@@ -240,8 +245,8 @@ test('renders the decorative map, rotates it and blurs it as the plans slide int
   await expect(art).toHaveCSS('pointer-events', 'none');
   await expect(art.getByText(/Sagrada Família|Torre Glòries/iu)).toHaveCount(0);
   await page.evaluate(() => window.scrollTo({ top: 350, behavior: 'instant' }));
-  await expect.poll(() => art.evaluate((element) => Number(getComputedStyle(element).opacity))).toBeLessThan(.9);
-  await expect.poll(() => page.locator('.hero').evaluate((element) => Number.parseFloat(getComputedStyle(element).filter.slice(5)))).toBeGreaterThan(0);
+  await expect(page.locator('.hero')).toHaveCSS('filter', 'none');
+  await expect(page.locator('.hero')).toHaveCSS('transform', 'none');
 });
 
 test('keeps rotating after the entrance and suspends updates when offscreen', async ({ page }) => {
@@ -316,7 +321,7 @@ test('flips pricing cards without a visible edge and moves dots on fine pointers
   }
 });
 
-test('places example previews before contact and layers outgoing sections during scrolling', async ({ page }) => {
+test('places the gallery before contact and keeps each section aligned with its links during scrolling', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   await dismissCookies(page);
@@ -329,8 +334,8 @@ test('places example previews before contact and layers outgoing sections during
       const preceding = slide.previousElementSibling;
       const surface = preceding.querySelector('section');
       const incoming = slide.getBoundingClientRect();
-      const overlap = document.elementFromPoint(incoming.width / 2, incoming.top + 10);
-      return getComputedStyle(surface).filter !== 'none' && surface.getBoundingClientRect().bottom > incoming.top && slide.contains(overlap);
+      const hit = document.elementFromPoint(incoming.width / 2, incoming.top + 10);
+      return Math.abs(surface.getBoundingClientRect().bottom - incoming.top) < 1 && slide.contains(hit);
     })).toBe(true);
   }
   await page.evaluate(() => window.scrollTo({ top: document.querySelector('.site-footer').offsetTop - 450, behavior: 'instant' }));

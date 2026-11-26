@@ -542,23 +542,33 @@ export function animateCity(canvas, motion) {
   // Supersample fine roof outlines on standard-density displays too.
   const draw = prepareCity(canvas, 1.5);
   if (!draw) return;
-  draw(restingYaw);
-  canvas.dataset.rendered = 'true';
   const entrance = 4700;
   const loop = 16_000;
   let elapsed = 0;
   let lastFrame;
   let lastPaint = -Infinity;
   let frame;
+  let resumeTimer;
   let visible = false;
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
+    if (visible && window.scrollY > 0) pauseForScroll();
     sync();
   });
 
+  // Keep the last painted frame on screen while the browser handles the gesture and momentum.
+  function pauseForScroll() {
+    if (!visible || document.hidden || motion.matches) return;
+    clearTimeout(resumeTimer);
+    resumeTimer = setTimeout(() => {
+      resumeTimer = undefined;
+      sync();
+    }, 220);
+    if (frame !== undefined) sync();
+  }
+
   function sync() {
-    if (visible && !document.hidden && !motion.matches) {
-      canvas.dataset.rendered = 'true';
+    if (visible && !document.hidden && !motion.matches && resumeTimer === undefined) {
       frame ??= requestAnimationFrame(rotate);
     } else {
       cancelAnimationFrame(frame);
@@ -576,12 +586,16 @@ export function animateCity(canvas, motion) {
       const eased = progress * progress * (3 - 2 * progress);
       const drift = elapsed < entrance ? .355 * Math.sin(eased * Math.PI) : .16 * (1 - Math.cos((elapsed - entrance) / loop * Math.PI * 2));
       draw(restingYaw + drift);
+      if (!canvas.dataset.rendered) canvas.dataset.rendered = 'true';
       lastPaint = time;
     }
     frame = requestAnimationFrame(rotate);
   }
 
   visibility.observe(canvas);
+  window.addEventListener('touchstart', pauseForScroll, { passive: true });
+  window.addEventListener('wheel', pauseForScroll, { passive: true });
+  window.addEventListener('scroll', pauseForScroll, { passive: true });
   document.addEventListener('visibilitychange', sync);
   motion.addEventListener('change', sync);
   sync();

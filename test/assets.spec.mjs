@@ -167,6 +167,34 @@ test('keeps building brightness steady through the rotation angles that used to 
   }
 });
 
+test('suspends visible map redraws during sustained scrolling and resumes after release', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    window.mapDraws = 0;
+    const clear = CanvasRenderingContext2D.prototype.clearRect;
+    CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+      if (this.canvas.matches('.city-map')) window.mapDraws++;
+      return clear.apply(this, args);
+    };
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Rechazar' }).click();
+  await expect.poll(() => page.evaluate(() => window.mapDraws)).toBeGreaterThan(1);
+
+  const samples = await page.evaluate(async () => {
+    const counts = [];
+    for (let y = 5; y <= 120; y += 5) {
+      window.scrollTo({ top: y, behavior: 'instant' });
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      counts.push(window.mapDraws);
+    }
+    return counts;
+  });
+  await expect(page.locator('.city-map')).toBeInViewport();
+  expect(new Set(samples).size).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.mapDraws)).toBeGreaterThan(samples[0]);
+});
+
 test('keeps the map visible if the animation module fails to load', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.route('**/city-map.js', (route) => route.abort());
