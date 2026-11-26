@@ -36,6 +36,8 @@ summary { cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 .container { width: min(100% - var(--gutter) * 2, 75rem); margin-inline: auto; }
 .page-slide { position: relative; isolation: isolate; }
+/* Keep the original gallery bookmark at the same document position as #plantillas. */
+#ejemplos { position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px; pointer-events: none; }
 @media screen and (prefers-reduced-motion: no-preference) {
   [data-slide][data-cover] {
     --cover-distance: min(var(--slide-height), calc(100svh - var(--header-height)));

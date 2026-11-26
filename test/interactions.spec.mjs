@@ -94,7 +94,7 @@ test('keeps plans clear during keyboard navigation and leaves space after the ca
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(interest.and(page.locator(':focus-visible'))).toBeFocused();
-  await page.evaluate(() => window.scrollTo({ top: document.getElementById('ejemplos').offsetTop - 350, behavior: 'instant' }));
+  await page.evaluate(() => window.scrollTo({ top: document.getElementById('plantillas').offsetTop - 350, behavior: 'instant' }));
   await expect(interest).toBeFocused();
   await expect(plans).toHaveCSS('filter', 'none');
   await expect(plans).toHaveCSS('transform', 'none');
@@ -133,7 +133,7 @@ test('keeps one-to-one section movement in both directions with reduced motion',
   await page.goto('/');
   await page.getByRole('button', { name: 'Rechazar', exact: true }).click();
 
-  for (const id of ['planes', 'ejemplos', 'contacto']) {
+  for (const id of ['planes', 'plantillas', 'contacto']) {
     const samples = await page.locator(`#${id}`).evaluate(async (incoming) => {
       await document.fonts.ready;
       const header = document.querySelector('.site-header');
@@ -170,7 +170,7 @@ test('keeps the end of a tall plan readable after switching tabs and resizing', 
     const height = await plans.evaluate((section) => section.getBoundingClientRect().height);
     expect(height).toBeGreaterThan(page.viewportSize().height);
     // Just after the gallery starts to cover it, a tall panel must pin at its bottom edge.
-    await page.locator('#ejemplos').evaluate((gallery) => {
+    await page.locator('#plantillas').evaluate((gallery) => {
       window.scrollBy({ top: gallery.getBoundingClientRect().top - innerHeight + 12, behavior: 'instant' });
     });
     await expect.poll(() => plans.evaluate((section) => Math.abs(section.getBoundingClientRect().bottom - innerHeight))).toBeLessThanOrEqual(1);

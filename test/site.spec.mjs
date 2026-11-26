@@ -340,15 +340,26 @@ test('keeps section anchors visible and the FAQ attached to contact with motion 
   const examples = page.getByRole('region', { name: 'Así podría ser tu web.' });
   await expect(examples.getByText('Plantillas', { exact: true })).toBeVisible();
   await expect(examples.locator('figure')).toHaveCount(3);
-  for (const id of ['planes', 'plantillas', 'contacto', 'preguntas']) {
+  for (const id of ['planes', 'plantillas', 'contacto', 'ejemplos', 'preguntas']) {
     await page.goto(`/#${id}`);
-    const heading = page.locator(`#${id} h2`).first();
-    await expect.poll(() => heading.evaluate((element) => {
+    const section = id === 'ejemplos' ? 'plantillas' : id;
+    const heading = page.locator(`#${section} h2`).first();
+    await expect.poll(() => heading.evaluate(async (element, id) => {
+      await document.fonts.ready;
+      const start = scrollY;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const anchor = document.getElementById(id);
+      const root = document.documentElement;
+      const top = anchor.getBoundingClientRect().top + scrollY;
+      const destination = Math.min(root.scrollHeight - root.clientHeight, top - parseFloat(getComputedStyle(root).scrollPaddingTop));
       const rect = element.getBoundingClientRect();
       const headerBottom = document.querySelector('.site-header').getBoundingClientRect().bottom;
-      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      return rect.top >= headerBottom - 1 && element.contains(hit);
-    }), { message: `#${id} heading clears the header and the incoming panel` }).toBe(true);
+      const x = Math.round(rect.left + rect.width / 2);
+      const y = Math.round(rect.top + rect.height / 2);
+      const hit = document.elementFromPoint(x, y);
+      if (scrollY === start && Math.abs(scrollY - destination) <= 2 && rect.top >= headerBottom - 1 && element.contains(hit)) return 'ready';
+      return `scroll ${start}→${scrollY}, destination ${destination}, heading at (${x}, ${y}), hit ${hit?.tagName}#${hit?.id}.${hit?.className}`;
+    }, id), { message: `#${id} must settle at its visible heading` }).toBe('ready');
   }
 
   const samples = await page.evaluate(async () => {
