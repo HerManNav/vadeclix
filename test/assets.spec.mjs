@@ -181,9 +181,11 @@ test('keeps the worker map rotating during visible scroll and pauses it when cov
   await page.addInitScript(() => {
     window.mapDraws = 0;
     window.mapCommands = [];
+    window.mapScrollModes = [];
     const send = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (message, ...args) {
       if (message === 'resume' || message === 'pause') window.mapCommands.push(message);
+      if (message.type === 'scroll') window.mapScrollModes.push(message.active);
       return send.call(this, message, ...args);
     };
     const clear = CanvasRenderingContext2D.prototype.clearRect;
@@ -194,11 +196,13 @@ test('keeps the worker map rotating during visible scroll and pauses it when cov
   });
   await page.goto('/');
   await expect(page.locator('.city-map')).toHaveAttribute('data-rendered', 'true');
-  const density = await page.locator('.city-map').evaluate(async (canvas) => {
+  const compact = await page.evaluate(() => matchMedia('(pointer: coarse), (max-width: 48rem)').matches);
+  await expect.poll(() => page.locator('.city-map').evaluate(async (canvas) => {
     const bitmap = await createImageBitmap(canvas);
-    return { width: bitmap.width, compact: matchMedia('(pointer: coarse), (max-width: 48rem)').matches };
-  });
-  expect(density.width).toBe(density.compact ? 720 : 1080);
+    const { width } = bitmap;
+    bitmap.close();
+    return width;
+  })).toBe(compact ? 720 : 1080);
 
   const animated = await page.locator('.city-map').evaluate(async (canvas) => {
     window.mapCommands.length = 0;
@@ -218,6 +222,7 @@ test('keeps the worker map rotating during visible scroll and pauses it when cov
   expect(animated).toBe(true);
   expect(await page.evaluate(() => window.mapCommands)).toEqual([]);
   expect(await page.evaluate(() => window.mapDraws)).toBe(0);
+  await expect.poll(() => page.evaluate(() => window.mapScrollModes)).toEqual(compact ? [true, false] : []);
 
   await test.step('keep the worker paused under the plans slide until the map is uncovered', async () => {
     await page.evaluate(() => {

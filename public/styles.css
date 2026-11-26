@@ -73,7 +73,7 @@ summary::-webkit-details-marker { display: none; }
 .skip-link { position: fixed; z-index: 12; top: .625rem; left: .625rem; padding: .75rem 1rem; border-radius: .5rem; background: var(--accent); color: var(--ink); transform: translateY(-160%); }
 .skip-link:focus { transform: translateY(0); }
 
-.site-header { position: sticky; inset-block-start: 0; z-index: 5; background: #12101af5; border-bottom: 1px solid #ffffff17; }
+.site-header { position: sticky; inset-block-start: 0; z-index: 5; background: var(--dark); border-bottom: 1px solid #27262f; }
 .header-inner { min-height: calc(var(--header-height) - 1px); width: min(100% - var(--gutter) * 2, 87rem); margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
 .brand { display: inline-flex; align-items: center; gap: .5rem; width: fit-content; text-decoration: none; font-size: 1.5rem; line-height: 1; font-weight: 700; letter-spacing: -.075em; white-space: nowrap; }
 .brand img { flex: none; }

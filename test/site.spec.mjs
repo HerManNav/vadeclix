@@ -106,6 +106,7 @@ test('keeps navigation visible and opens FAQ, contact channels and legal informa
   await expect(page.getByRole('link', { name: /clientes@vadeclix.es/u })).toHaveAttribute('href', 'mailto:clientes@vadeclix.es');
   await expect(page.getByRole('link', { name: 'vadeclix en Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/vadeclix/');
   expect((await header.boundingBox()).y).toBe(0);
+  await expect(header).toHaveCSS('background-color', 'rgb(18, 16, 26)');
   await header.getByRole('link', { name: /^(Preguntas frecuentes|Dudas)$/u }).click();
   await expect(page).toHaveURL(/#preguntas$/u);
   await page.getByText('¿Qué incluye la suscripción?', { exact: true }).click();

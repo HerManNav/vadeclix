@@ -190,6 +190,7 @@ function setupMap() {
   range.setAttribute('aria-hidden', 'true');
   art.closest('[data-slide]').append(range);
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const compact = matchMedia('(pointer: coarse), (max-width: 48rem)').matches;
   let visible = false;
   let covered = false;
   let worker;
@@ -198,6 +199,7 @@ function setupMap() {
   let failed = false;
   let painted = false;
   let drag;
+  let scrollIdle;
 
   function endDrag() {
     if (!drag) return;
@@ -211,6 +213,7 @@ function setupMap() {
 
   function fallback() {
     failed = true;
+    clearTimeout(scrollIdle);
     endDrag();
     worker?.terminate();
     delete canvas.dataset.rendered;
@@ -243,7 +246,6 @@ function setupMap() {
           } else if (data === 'unavailable') fallback();
         };
         const surface = canvas.transferControlToOffscreen();
-        const compact = matchMedia('(pointer: coarse), (max-width: 48rem)').matches;
         worker.postMessage({ type: 'init', surface, compact }, [surface]);
       } catch {
         fallback();
@@ -267,6 +269,18 @@ function setupMap() {
   visibility.observe(range);
   motion.addEventListener('change', sync);
   document.addEventListener('visibilitychange', sync);
+
+  if (compact) {
+    window.addEventListener('scroll', () => {
+      if (!running || failed) return;
+      if (scrollIdle === undefined) worker.postMessage({ type: 'scroll', active: true });
+      clearTimeout(scrollIdle);
+      scrollIdle = setTimeout(() => {
+        scrollIdle = undefined;
+        worker.postMessage({ type: 'scroll', active: false });
+      }, 160);
+    }, { passive: true });
+  }
 
   function grab() {
     drag.active = true;

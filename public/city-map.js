@@ -15,6 +15,15 @@ const hills = [
   { center: [.08, -2.92], radii: [1.15, .62] },
   { center: [-3.72, 1.33], radii: [1.14, .68] },
 ];
+const hillContours = hills.flatMap(({ center: [cx, cy], radii: [rx, ry] }) => Array.from({ length: 5 }, (_, layer) => {
+  const shrink = 1 - layer * .146;
+  const points = Array.from({ length: 38 }, (_, index) => {
+    const angle = index / 38 * Math.PI * 2;
+    const noise = 1 + .086 * Math.sin(angle * 3 + cx) + .06 * Math.cos(angle * 5 + cy);
+    return [cx + Math.cos(angle) * rx * shrink * noise, cy + Math.sin(angle) * ry * shrink * noise];
+  });
+  return { points, height: .028 + layer * .04, color: `hsl(269 31% ${25 + layer * 3}%)` };
+}));
 const parks = [[-3.7, 1.32, .89], [1.9, 1.02, .42], [-.2, -2.21, .42]];
 // Align these landmarks to the Eixample's northeast and seaward axes.
 // Arc lies southwest of Sagrada along the grid. Glòries is inland and northeast of the Olympic Port.
@@ -166,16 +175,15 @@ function createMapRenderer(ctx) {
   }
 
   function slab(points, top, height, wallA, wallB, edge, bottom = 0) {
-    const faces = points.map((point, index) => {
-      const next = points[(index + 1) % points.length];
-      return { index, points: [project(point, height), project(next, height), project(next, bottom), project(point, bottom)] };
-    });
-    for (const { index, points: face } of faces) {
-      const width = face[0][0] - face[1][0];
+    const roof = points.map((point) => project(point, height));
+    const base = points.map((point) => project(point, bottom));
+    for (let index = 0; index < roof.length; index++) {
+      const next = (index + 1) % roof.length;
+      const width = roof[index][0] - roof[next][0];
       // A wall seen edge-on should lose its outline along with its fill.
-      if (width > 0) polygon(face, index % 2 ? wallA : wallB, edge, .4 * Math.min(1, width));
+      if (width > 0) polygon([roof[index], roof[next], base[next], base[index]], index % 2 ? wallA : wallB, edge, .4 * Math.min(1, width));
     }
-    polygon(points.map((point) => project(point, height)), top, edge, .8);
+    polygon(roof, top, edge, .8);
   }
 
   function buildingSlab(points, material, height, bottom) {
@@ -514,16 +522,8 @@ function createMapRenderer(ctx) {
     for (const pier of harbor) polygon(pier.map((point) => project(point, .028)), '#725092', '#c29de4', .75);
     line(coast, '#d2aaf9', 1.35, .04);
 
-    for (const { center: [cx, cy], radii: [rx, ry] } of hills) {
-      for (let layer = 0; layer < 5; layer++) {
-        const shrink = 1 - layer * .146;
-        const contour = Array.from({ length: 38 }, (_, index) => {
-          const angle = index / 38 * Math.PI * 2;
-          const noise = 1 + .086 * Math.sin(angle * 3 + cx) + .06 * Math.cos(angle * 5 + cy);
-          return project([cx + Math.cos(angle) * rx * shrink * noise, cy + Math.sin(angle) * ry * shrink * noise], .028 + layer * .04);
-        });
-        polygon(contour, `hsl(269 31% ${25 + layer * 3}%)`, '#ad83d273', .7);
-      }
+    for (const { points, height, color } of hillContours) {
+      polygon(points.map((point) => project(point, height)), color, '#ad83d273', .7);
     }
 
     for (const block of city.blocks) polygon(block.map((point) => project(point, .03)), '#6c4b94', '#b991d993', .62);
@@ -577,6 +577,7 @@ function createCityAnimation(canvas, compact) {
   let frame;
   let painted = false;
   let running = false;
+  let scrolling = false;
   let yaw = restingYaw;
   let grabYaw;
   let dragYaw;
@@ -600,6 +601,12 @@ function createCityAnimation(canvas, compact) {
     clearTimeout(frame);
     frame = undefined;
     lastFrame = undefined;
+  }
+
+  function frameDelay() {
+    if (scrolling) return 120;
+    if (returnFrom !== undefined) return 32;
+    return compact ? 50 : 40;
   }
 
   function render() {
@@ -626,7 +633,7 @@ function createCityAnimation(canvas, compact) {
       const drift = elapsed < entrance ? .355 * Math.sin(eased * Math.PI) : .16 * (1 - Math.cos((elapsed - entrance) / loop * Math.PI * 2));
       paint(restingYaw + drift);
     }
-    schedule(returnFrom !== undefined ? 32 : compact ? 50 : 40);
+    schedule(frameDelay());
   }
 
   return {
@@ -634,6 +641,13 @@ function createCityAnimation(canvas, compact) {
       running = value;
       if (running) schedule(0);
       else stopFrame();
+    },
+    setScrolling(value) {
+      scrolling = value;
+      if (!running || frame === undefined || grabYaw !== undefined) return;
+      clearTimeout(frame);
+      frame = undefined;
+      schedule(frameDelay());
     },
     grab() {
       stopFrame();
@@ -675,6 +689,8 @@ if (typeof document === 'undefined' && typeof self !== 'undefined') {
       animation?.release();
     } else if (data.type === 'drag') {
       animation?.drag(data.offset);
+    } else if (data.type === 'scroll') {
+      animation?.setScrolling(data.active);
     } else if (data.type === 'init') {
       settings = data;
       self.postMessage('ready');
