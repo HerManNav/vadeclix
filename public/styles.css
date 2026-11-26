@@ -36,6 +36,7 @@ summary { cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 .container { width: min(100% - var(--gutter) * 2, 75rem); margin-inline: auto; }
 .page-slide { position: relative; isolation: isolate; }
+[data-cover-mark] { display: none; }
 /* Keep the original gallery bookmark at the same document position as #plantillas. */
 #ejemplos { position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px; pointer-events: none; }
 @media screen and (prefers-reduced-motion: no-preference) {
@@ -52,6 +53,23 @@ summary::-webkit-details-marker { display: none; }
   [data-cover] + [data-slide] > :is(.examples, .contact) {
     border-radius: clamp(1.3rem, 3vw, 2rem) clamp(1.3rem, 3vw, 2rem) 0 0;
   }
+  /* The end mark crosses the viewport top as the next panel reaches the header. */
+  [data-cover] > [data-cover-mark] {
+    position: absolute;
+    display: block;
+    inset-inline-start: 0;
+    top: calc(var(--slide-height) - var(--header-height) - var(--remaining-cover, 0px));
+    width: 1px;
+    height: 1px;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  [data-cover-mark="start"] { --remaining-cover: calc(.82 * var(--cover-distance)); }
+  [data-cover-mark="middle"] { --remaining-cover: calc(.57 * var(--cover-distance)); }
+  [data-cover] > section > .container { transition: filter 100ms ease-out; }
+  [data-softness="light"] > section > .container { filter: blur(.8px); }
+  [data-softness="full"] > section > .container { filter: blur(1.25px); }
+  [data-cover] > section:has(:focus-visible) > .container { filter: none; transition: none; }
 }
 .skip-link { position: fixed; z-index: 12; top: .625rem; left: .625rem; padding: .75rem 1rem; border-radius: .5rem; background: var(--accent); color: var(--ink); transform: translateY(-160%); }
 .skip-link:focus { transform: translateY(0); }

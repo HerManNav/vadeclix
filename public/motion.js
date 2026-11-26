@@ -1,5 +1,28 @@
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+function observeCoverBlur(slide) {
+  const inView = {};
+  const crossings = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      inView[target.dataset.coverMark] = isIntersecting;
+    }
+    // The marks are less than one viewport apart. During overlap, the first
+    // has passed the top while the last is still on screen, even after a jump.
+    if (!inView.start && inView.end) {
+      slide.dataset.softness = inView.middle ? 'light' : 'full';
+    } else {
+      delete slide.dataset.softness;
+    }
+  });
+  for (const point of ['start', 'middle', 'end']) {
+    const mark = document.createElement('span');
+    mark.dataset.coverMark = point;
+    mark.setAttribute('aria-hidden', 'true');
+    slide.append(mark);
+    crossings.observe(mark);
+  }
+}
+
 export function setupSlideCovers() {
   if (!window.ResizeObserver) return;
   // The pin point depends on content height, including line wrapping and plan changes.
@@ -14,6 +37,7 @@ export function setupSlideCovers() {
   });
   document.querySelectorAll('[data-slide]:not(:last-child) > section').forEach((section) => {
     observer.observe(section, { box: 'border-box' });
+    if (window.IntersectionObserver) observeCoverBlur(section.parentElement);
   });
 
   // A pinned link can be inside the viewport yet hidden behind the next section.

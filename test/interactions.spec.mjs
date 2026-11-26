@@ -1,5 +1,29 @@
 import { expect, test } from '@playwright/test';
 
+// A section's text, canvas and cards inherit the visual effect of a filtered ancestor.
+function blurAt(locator) {
+  return locator.evaluate((element) => {
+    let radius = 0;
+    for (let node = element; node; node = node.parentElement) {
+      const match = getComputedStyle(node).filter.match(/blur\(([\d.]+)px\)/u);
+      if (match) radius = Math.max(radius, Number(match[1]));
+    }
+    return radius;
+  });
+}
+
+async function scrollIntoCover(page, incomingId, fraction) {
+  await page.locator(incomingId).evaluate((incoming, fraction) => {
+    const outgoing = incoming.previousElementSibling.querySelector('section');
+    const header = document.querySelector('.site-header').getBoundingClientRect().bottom;
+    const height = outgoing.getBoundingClientRect().height;
+    const pinTop = Math.min(header, innerHeight - height);
+    const covered = Math.min(height, innerHeight - header) * fraction;
+    const start = incoming.getBoundingClientRect().top + scrollY - height - pinTop;
+    window.scrollTo({ top: start + covered, behavior: 'instant' });
+  }, fraction);
+}
+
 test('loads locally without tracking and keeps the saved choice when preferences close with Escape', async ({ page, context, baseURL }) => {
   const origin = new URL(baseURL).origin;
   const external = [];
@@ -77,6 +101,50 @@ test('keeps the latest plan face after rapid flips and moves keyboard focus to t
   await expect(form).toHaveAttribute('data-highlight');
 });
 
+test('softens the outgoing content during each cover and sharpens it when scrolling back', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await page.locator('[data-cover]').first().waitFor({ state: 'attached' });
+  await page.evaluate(() => document.fonts.ready);
+  const handoffs = [
+    ['#planes', ['#hero-title', '.hero-art', '.hero-end'], '#plans-title'],
+    ['#plantillas', ['#plans-title', '.price-card', '.features-card'], '#examples-title'],
+    ['#contacto', ['#examples-title', '.example-card'], '#contact-title'],
+  ];
+  for (const [incoming, outgoingDetails, incomingHeading] of handoffs) {
+    const headingBlur = () => blurAt(page.locator(outgoingDetails[0]));
+    await scrollIntoCover(page, incoming, 0);
+    await expect.poll(headingBlur).toBe(0);
+    await scrollIntoCover(page, incoming, .30);
+    await expect.poll(headingBlur).toBeCloseTo(.8, 2);
+    await scrollIntoCover(page, incoming, .55);
+    for (const selector of outgoingDetails) {
+      const radius = () => blurAt(page.locator(selector).first());
+      await expect.poll(radius, { message: selector + ' softens behind ' + incoming }).toBeCloseTo(1.25, 2);
+    }
+    expect(await blurAt(page.locator(incomingHeading))).toBe(0);
+    expect(await blurAt(page.locator('.site-header'))).toBe(0);
+    expect(await blurAt(page.locator('.callback-form'))).toBe(0);
+    expect(await blurAt(page.locator('.copyright'))).toBe(0);
+    await scrollIntoCover(page, incoming, .30);
+    await expect.poll(headingBlur).toBeCloseTo(.8, 2);
+    await scrollIntoCover(page, incoming, 0);
+    await expect.poll(headingBlur).toBe(0);
+  }
+  // A fast thumb drag can cross several panel boundaries before the next frame.
+  await scrollIntoCover(page, '#planes', .55);
+  await expect.poll(() => blurAt(page.locator('#hero-title'))).toBeCloseTo(1.25, 2);
+  await scrollIntoCover(page, '#contacto', .55);
+  await expect.poll(() => blurAt(page.locator('#examples-title'))).toBeCloseTo(1.25, 2);
+  await expect.poll(() => blurAt(page.locator('#hero-title'))).toBe(0);
+  expect(await blurAt(page.locator('#plans-title'))).toBe(0);
+  await scrollIntoCover(page, '#planes', .55);
+  await expect.poll(() => blurAt(page.locator('#hero-title'))).toBeCloseTo(1.25, 2);
+  await expect.poll(() => blurAt(page.locator('#examples-title'))).toBe(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(() => blurAt(page.locator('#hero-title'))).toBe(0);
+});
+
 test('keeps plans clear during keyboard navigation and leaves space after the cards', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'Checks transition geometry at the desktop viewport.');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -94,12 +162,12 @@ test('keeps plans clear during keyboard navigation and leaves space after the ca
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(interest.and(page.locator(':focus-visible'))).toBeFocused();
-  await page.evaluate(() => window.scrollTo({ top: document.getElementById('plantillas').offsetTop - 350, behavior: 'instant' }));
+  await scrollIntoCover(page, '#plantillas', .55);
   await expect(interest).toBeFocused();
-  await expect(plans).toHaveCSS('filter', 'none');
+  await expect.poll(() => blurAt(interest)).toBe(0);
   await expect(plans).toHaveCSS('transform', 'none');
   await interest.blur();
-  await expect(plans).toHaveCSS('filter', 'none');
+  await expect.poll(() => blurAt(interest)).toBeGreaterThan(.2);
   await expect(templates.locator('.example-type')).toHaveText(['Floristería', 'Reparación de calzado', 'Tienda de maquetas']);
 });
 
