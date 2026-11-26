@@ -190,7 +190,6 @@ test('renders the map off the main thread and suspends it throughout a scroll', 
     };
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Rechazar' }).click();
   await expect(page.locator('.city-map')).toHaveAttribute('data-rendered', 'true');
 
   const samples = await page.evaluate(async () => {
@@ -207,6 +206,27 @@ test('renders the map off the main thread and suspends it throughout a scroll', 
   expect([...new Set(samples)]).toEqual(['pause']);
   await expect.poll(() => page.evaluate(() => window.mapCommands)).toEqual(['pause', 'resume']);
   expect(await page.evaluate(() => window.mapDraws)).toBe(0);
+
+  await test.step('keep the worker paused under the plans slide until the map is uncovered', async () => {
+    await page.evaluate(() => {
+      window.mapCommands.length = 0;
+      const edge = document.querySelector('#planes').getBoundingClientRect().top;
+      const header = document.querySelector('.site-header').getBoundingClientRect().bottom;
+      window.scrollBy({ top: edge - header + 1, behavior: 'instant' });
+    });
+    await expect(page.locator('.city-map')).toBeInViewport();
+    expect(await page.evaluate(() => {
+      const mapTop = document.querySelector('.hero-art').getBoundingClientRect().top;
+      const header = document.querySelector('.site-header').getBoundingClientRect().bottom;
+      return document.querySelector('#planes').getBoundingClientRect().top <= Math.max(header, mapTop);
+    })).toBe(true);
+    await expect.poll(() => page.evaluate(() => window.mapCommands)).toEqual(['pause']);
+    // Stay idle longer than the worker's resume delay while the map is covered.
+    await page.waitForTimeout(450);
+    expect(await page.evaluate(() => window.mapCommands)).toEqual(['pause']);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect.poll(() => page.evaluate(() => window.mapCommands)).toEqual(['pause', 'resume']);
+  });
 });
 
 test('keeps the static map through a touch that begins during worker startup', async ({ page }) => {

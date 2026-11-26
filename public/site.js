@@ -1,4 +1,4 @@
-import { flipPlan, setupFormAttention, setupPriceDots } from './motion.js';
+import { flipPlan, setupFormAttention, setupPriceDots, setupSlideCovers } from './motion.js';
 
 function setupPlans() {
   const tablist = document.querySelector('[data-plan-tabs]');
@@ -185,6 +185,8 @@ function setupMap() {
   if (!art) return;
   const canvas = art.querySelector('canvas');
   if (!window.Worker || !canvas.transferControlToOffscreen) return;
+  const nextSlide = art.closest('[data-slide]')?.nextElementSibling;
+  const header = document.querySelector('.site-header');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let visible = false;
   let touching = false;
@@ -204,6 +206,12 @@ function setupMap() {
   }
 
   function start() {
+    // A pinned map can intersect the viewport while the next slide covers it.
+    // Check once at idle, outside the scroll handler.
+    const bounds = art.getBoundingClientRect();
+    const visibleTop = Math.max(bounds.top, header?.getBoundingClientRect().bottom ?? 0);
+    const visibleBottom = Math.min(bounds.bottom, nextSlide?.getBoundingClientRect().top ?? Infinity);
+    if (visibleBottom <= visibleTop) return;
     idle = true;
     if (!worker) {
       try {
@@ -254,6 +262,7 @@ function setupMap() {
   function scrolling() { if (visible && !touching) schedule(); }
   window.addEventListener('scroll', scrolling, { passive: true });
   window.addEventListener('wheel', scrolling, { passive: true });
+  window.addEventListener('resize', schedule);
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     schedule();
@@ -267,6 +276,7 @@ function setupMap() {
 }
 
 setupPlans();
+setupSlideCovers();
 setupCallback();
 setupCookies();
 setupMap();

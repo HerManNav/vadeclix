@@ -9,33 +9,73 @@ test.use({
   },
 });
 
-// A heading's viewport top + scrollY must stay at its document position during
-// manual scrolling. Sampling scroll events also catches movement between stops.
-async function watchHeadings(page) {
+async function watchSlides(page) {
   await page.goto('/');
   return page.evaluateHandle(async () => {
     await document.fonts.ready;
-    const headings = [...document.querySelectorAll('main h1, main h2')];
-    const original = headings.map((heading) => heading.getBoundingClientRect().top + scrollY);
-    const stats = { maxDrift: 0, seen: {} };
-    window.addEventListener('scroll', () => {
-      for (const [index, heading] of headings.entries()) {
-        const rect = heading.getBoundingClientRect();
-        if (rect.bottom < 0 || rect.top > innerHeight) continue;
-        stats.seen[heading.id] = true;
-        const drift = Math.abs(rect.top + scrollY - original[index]);
-        stats.maxDrift = Math.max(stats.maxDrift, drift);
+    const slides = [...document.querySelectorAll('main .page-slide > section')];
+    const headings = slides.map((slide) => document.getElementById(slide.getAttribute('aria-labelledby')));
+    const headingOffsets = headings.map((heading, i) => heading.getBoundingClientRect().top - slides[i].getBoundingClientRect().top);
+    const stats = { maxPositionError: 0, maxJump: 0, down: {}, up: {} };
+    let previousY = scrollY;
+    let previousTops = slides.map((slide) => slide.getBoundingClientRect().top);
+
+    function sample() {
+      const y = scrollY;
+      const delta = y - previousY;
+      const rects = slides.map((slide) => slide.getBoundingClientRect());
+      const headerBottom = document.querySelector('.site-header').getBoundingClientRect().bottom;
+      for (const [i, slide] of slides.entries()) {
+        const rect = rects[i];
+        const track = slide.parentElement.getBoundingClientRect();
+        const style = getComputedStyle(slide);
+        // A native sticky panel travels with its track, pins, then leaves at the track end.
+        const expected = style.position === 'sticky'
+          ? Math.min(Math.max(track.top, parseFloat(style.top)), track.bottom - rect.height)
+          : track.top;
+        const headingTop = headings[i].getBoundingClientRect().top;
+        stats.maxPositionError = Math.max(stats.maxPositionError, Math.abs(headingTop - expected - headingOffsets[i]));
+
+        // Even when a sample crosses either sticky boundary, the panel can move
+        // between zero and the scroll distance, always in the same direction.
+        const travel = previousTops[i] - rect.top;
+        stats.maxJump = Math.max(stats.maxJump, Math.min(0, delta) - travel, travel - Math.max(0, delta));
+
+        if (!i || Math.abs(delta) <= 1) continue;
+        const outgoing = rects[i - 1];
+        // Count a cover only while the old panel is pinned and the new panel advances.
+        if (Math.abs(previousTops[i - 1] - outgoing.top) > 1 || Math.abs(travel) <= 1) continue;
+        const top = Math.max(rect.top, outgoing.top, headerBottom);
+        const bottom = Math.min(rect.bottom, outgoing.bottom, innerHeight);
+        if (bottom - top < 20) continue;
+        // Skip the independent cookie/header overlays when checking section paint order.
+        const painted = document.elementsFromPoint(innerWidth / 2, (top + bottom) / 2)
+          .map((element) => element.closest('.page-slide > section')).find(Boolean);
+        if (painted === slide) stats[delta > 0 ? 'down' : 'up'][headings[i].id] = true;
       }
-    }, { passive: true });
+      previousY = y;
+      previousTops = rects.map((rect) => rect.top);
+    }
+
+    window.addEventListener('scroll', sample, { passive: true });
     return stats;
   });
+}
+
+async function expectSmoothOverlap(stats) {
+  const result = await stats.jsonValue();
+  expect(result.maxPositionError, 'heading follows the native panel position').toBeLessThanOrEqual(1);
+  expect(result.maxJump, 'no overshoot or motion against the scroll direction').toBeLessThanOrEqual(1);
+  const handoffs = { 'plans-title': true, 'examples-title': true, 'contact-title': true };
+  expect(result.down, 'each incoming section paints over the outgoing section').toEqual(handoffs);
+  expect(result.up, 'reversing the gesture uncovers each previous section').toEqual(handoffs);
 }
 
 test.describe('desktop scrollbar', () => {
   test.skip(({ browserName, hasTouch }) => browserName !== 'chromium' || hasTouch, 'Requires a desktop Chromium scrollbar.');
 
   test('keeps content aligned while the native scrollbar thumb is dragged down and back', async ({ page }) => {
-    const stats = await watchHeadings(page);
+    const stats = await watchSlides(page);
     const { width, height, contentWidth, contentHeight } = await page.evaluate(() => ({
       width: innerWidth, height: innerHeight,
       contentWidth: document.documentElement.clientWidth, contentHeight: document.documentElement.scrollHeight,
@@ -53,7 +93,7 @@ test.describe('desktop scrollbar', () => {
     } finally {
       await page.mouse.up();
     }
-    expect((await stats.jsonValue()).maxDrift).toBeLessThanOrEqual(1);
+    await expectSmoothOverlap(stats);
   });
 });
 
@@ -61,7 +101,7 @@ test.describe('touch scrolling', () => {
   test.skip(({ browserName, hasTouch }) => browserName !== 'chromium' || !hasTouch, 'Touch input uses the Chromium DevTools Protocol.');
 
   test('tracks native touch swipes to the footer and back with the cookie notice open', async ({ page }) => {
-    const stats = await watchHeadings(page);
+    const stats = await watchSlides(page);
     await expect(page.getByRole('region', { name: 'Cookies' })).toBeVisible();
     const cdp = await page.context().newCDPSession(page);
     const { width, height } = page.viewportSize();
@@ -86,8 +126,6 @@ test.describe('touch scrolling', () => {
       }
       await expect.poll(distanceToEdge).toBeLessThanOrEqual(2);
     }
-    const result = await stats.jsonValue();
-    expect(result.seen).toMatchObject({ 'plans-title': true, 'examples-title': true, 'contact-title': true });
-    expect(result.maxDrift).toBeLessThanOrEqual(1);
+    await expectSmoothOverlap(stats);
   });
 });

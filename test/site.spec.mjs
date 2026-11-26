@@ -265,7 +265,6 @@ test('keeps rotating after the entrance and suspends updates when offscreen', as
     'The browser uses the static poster because it has no transferable canvas.');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
-  await dismissCookies(page);
   const canvas = page.locator('.city-map');
   await expect(canvas).toHaveAttribute('data-rendered', 'true');
   await expect(page.getByRole('button', { name: /(?:Pausar|Reanudar) mapa/u })).toHaveCount(0);
@@ -334,26 +333,41 @@ test('flips pricing cards without a visible edge and moves dots on fine pointers
   }
 });
 
-test('places the gallery before contact and keeps each section aligned with its links during scrolling', async ({ page }) => {
+test('keeps section anchors visible and the FAQ attached to contact with motion enabled', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   await dismissCookies(page);
   const examples = page.getByRole('region', { name: 'Así podría ser tu web.' });
   await expect(examples.getByText('Plantillas', { exact: true })).toBeVisible();
   await expect(examples.locator('figure')).toHaveCount(3);
-  for (const id of ['planes', 'ejemplos', 'contacto']) {
-    await page.locator(`#${id}`).evaluate((slide) => window.scrollTo({ top: slide.offsetTop - innerHeight * .48, behavior: 'instant' }));
-    await expect.poll(() => page.locator(`#${id}`).evaluate((slide) => {
-      const preceding = slide.previousElementSibling;
-      const surface = preceding.querySelector('section');
-      const incoming = slide.getBoundingClientRect();
-      const hit = document.elementFromPoint(incoming.width / 2, incoming.top + 10);
-      return Math.abs(surface.getBoundingClientRect().bottom - incoming.top) < 1 && slide.contains(hit);
-    })).toBe(true);
+  for (const id of ['planes', 'plantillas', 'contacto', 'preguntas']) {
+    await page.goto(`/#${id}`);
+    const heading = page.locator(`#${id} h2`).first();
+    await expect.poll(() => heading.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const headerBottom = document.querySelector('.site-header').getBoundingClientRect().bottom;
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return rect.top >= headerBottom - 1 && element.contains(hit);
+    }), { message: `#${id} heading clears the header and the incoming panel` }).toBe(true);
   }
-  await page.evaluate(() => window.scrollTo({ top: document.querySelector('.site-footer').offsetTop - 450, behavior: 'instant' }));
-  await expect(page.locator('#contacto > section')).toHaveCSS('filter', 'none');
-  await expect(page.locator('#contacto > section')).toHaveCSS('transform', 'none');
+
+  const samples = await page.evaluate(async () => {
+    const contact = document.querySelector('.contact');
+    const footer = document.querySelector('.site-footer');
+    const boundary = footer.getBoundingClientRect().top + scrollY;
+    const samples = [];
+    for (const viewportFraction of [.6, .4, .6]) {
+      window.scrollTo({ top: boundary - innerHeight * viewportFraction, behavior: 'instant' });
+      await new Promise(requestAnimationFrame);
+      samples.push({ footer: footer.getBoundingClientRect().top, contact: contact.getBoundingClientRect().bottom, y: scrollY });
+    }
+    return samples;
+  });
+  for (const sample of samples) {
+    expect(Math.abs(sample.contact - sample.footer)).toBeLessThanOrEqual(1);
+    expect(Math.abs(sample.footer + sample.y - samples[0].footer - samples[0].y)).toBeLessThanOrEqual(1);
+  }
+  expect(samples[1].y).toBeGreaterThan(samples[0].y + 10);
 });
 
 test('uses the static fallback and native anchor scrolling with reduced motion', async ({ page }) => {

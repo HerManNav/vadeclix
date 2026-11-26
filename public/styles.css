@@ -36,6 +36,21 @@ summary { cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 .container { width: min(100% - var(--gutter) * 2, 75rem); margin-inline: auto; }
 .page-slide { position: relative; isolation: isolate; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-slide][data-cover] {
+    --cover-distance: min(var(--slide-height), calc(100svh - var(--header-height)));
+    margin-bottom: calc(-1 * var(--cover-distance));
+  }
+  /* Extend the sticky containing block over the next panel without moving its start. */
+  [data-slide][data-cover]::after { content: ''; display: block; height: var(--cover-distance); pointer-events: none; }
+  [data-slide][data-cover] > section {
+    position: sticky;
+    top: min(var(--header-height), calc(100svh - var(--slide-height)));
+  }
+  [data-cover] + [data-slide] > :is(.examples, .contact) {
+    border-radius: clamp(1.3rem, 3vw, 2rem) clamp(1.3rem, 3vw, 2rem) 0 0;
+  }
+}
 .skip-link { position: fixed; z-index: 12; top: .625rem; left: .625rem; padding: .75rem 1rem; border-radius: .5rem; background: var(--accent); color: var(--ink); transform: translateY(-160%); }
 .skip-link:focus { transform: translateY(0); }
 

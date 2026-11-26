@@ -1,5 +1,46 @@
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+export function setupSlideCovers() {
+  if (!window.ResizeObserver) return;
+  // The pin point depends on content height, including line wrapping and plan changes.
+  // Only resize events update geometry. The browser handles every scroll position.
+  const observer = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      const height = entry.borderBoxSize?.[0]?.blockSize ?? entry.target.offsetHeight;
+      const slide = entry.target.parentElement;
+      slide.style.setProperty('--slide-height', `${height}px`);
+      slide.dataset.cover = '';
+    }
+  });
+  document.querySelectorAll('[data-slide]:not(:last-child) > section').forEach((section) => {
+    observer.observe(section, { box: 'border-box' });
+  });
+
+  // A pinned link can be inside the viewport yet hidden behind the next section.
+  // When keyboard navigation reaches it, return to where its panel can be read.
+  document.addEventListener('focusin', ({ target }) => {
+    const slide = target.closest('[data-cover]');
+    if (!slide || reducedMotion.matches || !target.matches(':focus-visible')) return;
+    requestAnimationFrame(() => {
+      if (document.activeElement !== target) return;
+      const control = target.getBoundingClientRect();
+      const incomingTop = slide.nextElementSibling.getBoundingClientRect().top;
+      const viewport = document.documentElement.clientHeight;
+      const header = document.querySelector('.site-header').getBoundingClientRect().bottom;
+      const fits = control.height <= viewport - header;
+      const clipped = fits && (control.top < header || control.bottom > viewport);
+      if (!clipped && incomingTop >= Math.min(control.bottom, viewport)) return;
+      const section = slide.firstElementChild;
+      const inset = parseFloat(getComputedStyle(section).top);
+      if (!Number.isFinite(inset)) return;
+      const offset = control.top - section.getBoundingClientRect().top;
+      const readingTop = header + Math.max(0, (viewport - header - control.height) / 2);
+      const panelStart = window.scrollY + slide.getBoundingClientRect().top;
+      window.scrollTo({ top: panelStart + Math.min(offset - readingTop, -inset), behavior: 'instant' });
+    });
+  });
+}
+
 export function flipPlan(deck, previous, next, direction, select) {
   if (reducedMotion.matches) {
     select();

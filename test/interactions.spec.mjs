@@ -103,8 +103,33 @@ test('keeps plans clear during keyboard navigation and leaves space after the ca
   await expect(templates.locator('.example-type')).toHaveText(['Floristería', 'Reparación de calzado', 'Tienda de maquetas']);
 });
 
-test('moves each section by the native scroll distance in both directions', async ({ page }) => {
+test('reveals the preceding panel when tabbing back from contact', async ({ page, browserName }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/#contacto');
+  await page.getByRole('button', { name: 'Rechazar', exact: true }).click();
+  await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = 'auto';
+    document.getElementById('contacto').scrollIntoView({ behavior: 'instant' });
+  });
+  await page.getByRole('link', { name: /Teléfono \/ WhatsApp/u }).focus();
+  await page.keyboard.press('Shift+Tab');
+  let target = page.locator('.example-card').last();
+  const panel = page.getByRole('tabpanel');
+  // Mobile WebKit's default keyboard navigation skips links and reaches the tab panel.
+  if (browserName === 'webkit' && await panel.evaluate((element) => document.activeElement === element)) {
+    await page.keyboard.press('Shift+Tab');
+    target = page.getByRole('tab', { name: 'Suscripción mensual' });
+  }
+  await expect(target).toBeFocused();
+  await expect.poll(() => target.evaluate((control) => {
+    const rect = control.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return control.contains(hit);
+  })).toBe(true);
+});
+
+test('keeps one-to-one section movement in both directions with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.getByRole('button', { name: 'Rechazar', exact: true }).click();
 
@@ -133,6 +158,36 @@ test('moves each section by the native scroll distance in both directions', asyn
       expect(Math.abs(movement - scrollDelta), `${id} at scroll position ${next.scroll}`).toBeLessThanOrEqual(1);
     }
   }
+});
+
+test('keeps the end of a tall plan readable after switching tabs and resizing', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/#planes');
+  await page.getByRole('button', { name: 'Rechazar', exact: true }).click();
+  const plans = page.locator('.plans');
+  async function checkLastFeature() {
+    const height = await plans.evaluate((section) => section.getBoundingClientRect().height);
+    expect(height).toBeGreaterThan(page.viewportSize().height);
+    // Just after the gallery starts to cover it, a tall panel must pin at its bottom edge.
+    await page.locator('#ejemplos').evaluate((gallery) => {
+      window.scrollBy({ top: gallery.getBoundingClientRect().top - innerHeight + 12, behavior: 'instant' });
+    });
+    await expect.poll(() => plans.evaluate((section) => Math.abs(section.getBoundingClientRect().bottom - innerHeight))).toBeLessThanOrEqual(1);
+    const lastFeature = page.getByRole('tabpanel').locator('.features li').last();
+    await expect.poll(() => lastFeature.evaluate((item) => {
+      const rect = item.getBoundingClientRect();
+      return item.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+    })).toBe(true);
+    return height;
+  }
+  const monthlyHeight = await checkLastFeature();
+  await page.locator('#planes').evaluate((slide) => slide.scrollIntoView({ behavior: 'instant' }));
+  await page.getByRole('tab', { name: 'Pago único' }).click();
+  await expect(page.locator('.flip-copy')).toHaveCount(0);
+  expect(await checkLastFeature()).toBeLessThan(monthlyHeight);
+  await page.setViewportSize({ width: 560, height: 420 });
+  await checkLastFeature();
 });
 
 test('focuses an optional field rejected by the server and sends a corrected callback', async ({ page }) => {
