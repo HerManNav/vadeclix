@@ -273,7 +273,7 @@ test('drags the map through a full turn with the primary pointer and returns to 
   const canvas = page.locator('.city-map[data-rendered]');
   await expect(canvas).toBeVisible();
   const bounds = await canvas.boundingBox();
-  const x = Math.round(bounds.x + bounds.width * .22);
+  const x = Math.round(bounds.x + bounds.width * (hasTouch ? .025 : .16));
   const y = Math.round(bounds.y + bounds.height * .56);
   const frame = () => canvas.evaluate((element) => {
     const thumb = document.createElement('canvas');
@@ -310,7 +310,8 @@ test('drags the map through a full turn with the primary pointer and returns to 
   await move(x);
   await page.waitForTimeout(100);
   const start = await frame();
-  const dragTo = (turns) => move(x + bounds.width * .64 * turns);
+  const turnWidth = bounds.width * (hasTouch ? .95 : .8);
+  const dragTo = (turns) => move(x + turnWidth * turns);
   let previous = start;
   for (const waypoints of [[.25, .5, .75, 1], [.75, .5, .25, 0]]) {
     for (const turns of waypoints) {
