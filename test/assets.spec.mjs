@@ -191,6 +191,11 @@ test('keeps the worker map rotating during visible scroll and pauses it when cov
   });
   await page.goto('/');
   await expect(page.locator('.city-map')).toHaveAttribute('data-rendered', 'true');
+  const density = await page.locator('.city-map').evaluate(async (canvas) => {
+    const bitmap = await createImageBitmap(canvas);
+    return { width: bitmap.width, compact: matchMedia('(pointer: coarse), (max-width: 48rem)').matches };
+  });
+  expect(density.width).toBe(density.compact ? 720 : 1080);
 
   const animated = await page.locator('.city-map').evaluate(async (canvas) => {
     window.mapCommands.length = 0;
@@ -254,6 +259,118 @@ test('starts the map even if a touch is held when the worker becomes ready', asy
   await page.evaluate(() => window.releaseWorker());
   await expect(canvas).toHaveAttribute('data-rendered', 'true');
   await page.dispatchEvent('body', 'touchend', { touches: [] });
+});
+
+test('drags the map with the primary pointer and returns to its resting view', async ({ page, context, baseURL, browserName, hasTouch }) => {
+  await requireWorkerMap(page);
+  test.skip(hasTouch && browserName !== 'chromium', 'Native touch sequences use the Chromium DevTools Protocol.');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await context.addCookies([{ name: 'vadeclix_preferencia', value: 'rechazadas', url: baseURL }]);
+  await page.goto('/');
+  const canvas = page.locator('.city-map[data-rendered]');
+  await expect(canvas).toBeVisible();
+  const bounds = await canvas.boundingBox();
+  const x = Math.round(bounds.x + bounds.width * .57);
+  const y = Math.round(bounds.y + bounds.height * .45);
+  const frame = () => canvas.evaluate((element) => {
+    const thumb = document.createElement('canvas');
+    thumb.width = 64;
+    thumb.height = 46;
+    thumb.getContext('2d').drawImage(element, 0, 0, 64, 46);
+    return thumb.toDataURL();
+  });
+  const cdp = hasTouch ? await context.newCDPSession(page) : null;
+  const touch = (type, x) => cdp.send('Input.dispatchTouchEvent', {
+    type,
+    touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+  });
+  const move = (x) => hasTouch ? touch('touchMove', x) : page.mouse.move(x, y);
+  if (hasTouch) {
+    await touch('touchStart', x);
+    await move(x + 14);
+  } else {
+    await page.mouse.move(x, y);
+    for (const button of ['right', 'middle']) {
+      await page.mouse.down({ button });
+      await move(x + 35);
+      await expect(canvas).not.toHaveAttribute('data-grabbed');
+      const automatic = await frame();
+      await expect.poll(frame).not.toBe(automatic);
+      await page.mouse.up({ button });
+      await move(x);
+    }
+    await page.mouse.down();
+  }
+  await expect(canvas).toHaveAttribute('data-grabbed', '');
+  const start = await frame();
+  await move(x + 45);
+  await expect.poll(frame).not.toBe(start);
+  await page.waitForTimeout(100);
+  const right = await frame();
+  await move(x - Math.round(bounds.width * .35));
+  await expect.poll(frame).not.toBe(right);
+  await page.waitForTimeout(100);
+  const held = await frame();
+  await page.waitForTimeout(240);
+  expect(await frame()).toBe(held);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+
+  // The worker draws a resting frame before starting the loop again.
+  await page.evaluate(async () => {
+    const map = document.querySelector('.city-map');
+    const rest = document.createElement('canvas');
+    const { paintCity } = await import('/city-map.js');
+    const bitmap = await createImageBitmap(map);
+    paintCity(rest, undefined, bitmap.width / 720);
+    const thumbnail = document.createElement('canvas');
+    thumbnail.width = 96;
+    thumbnail.height = 68;
+    const ctx = thumbnail.getContext('2d');
+    const pixels = (surface) => {
+      ctx.clearRect(0, 0, 96, 68);
+      ctx.drawImage(surface, 0, 0, 96, 68);
+      return ctx.getImageData(0, 0, 96, 68).data;
+    };
+    const resting = pixels(rest);
+    const distanceFromRest = () => pixels(map).reduce((sum, value, index) => sum + Math.abs(value - resting[index]), 0) / resting.length;
+    const heldDistance = distanceFromRest();
+    window.returnDistance = { from: heldDistance, closest: heldDistance };
+    const until = performance.now() + 2000;
+    function sample() {
+      window.returnDistance.closest = Math.min(window.returnDistance.closest, distanceFromRest());
+      if (performance.now() < until) requestAnimationFrame(sample);
+    }
+    requestAnimationFrame(sample);
+  });
+  if (hasTouch) await touch('touchEnd');
+  else await page.mouse.up();
+  await expect(canvas).not.toHaveAttribute('data-grabbed');
+  await expect.poll(() => page.evaluate(() => window.returnDistance.closest)).toBeLessThan(5.5);
+  const distance = await page.evaluate(() => window.returnDistance);
+  expect(distance.from).toBeGreaterThan(distance.closest + 1.5);
+  const resumed = await frame();
+  await expect.poll(frame).not.toBe(resumed);
+});
+
+test('scrolls normally when a vertical swipe begins on the map', async ({ page, context, baseURL, browserName, hasTouch }) => {
+  test.skip(!hasTouch || browserName !== 'chromium', 'Native touch sequences use the Chromium DevTools Protocol.');
+  await requireWorkerMap(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await context.addCookies([{ name: 'vadeclix_preferencia', value: 'rechazadas', url: baseURL }]);
+  await page.goto('/');
+  const canvas = page.locator('.city-map[data-rendered]');
+  await expect(canvas).toBeVisible();
+  const bounds = await canvas.boundingBox();
+  const x = Math.round(bounds.x + bounds.width / 2);
+  const y = Math.round(bounds.y + bounds.height / 2);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let step = 1; step <= 8; step++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - step * 18 }] });
+  }
+  await expect(canvas).not.toHaveAttribute('data-grabbed');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(50);
 });
 
 test('keeps the map visible if the animation worker fails to load', async ({ page }) => {

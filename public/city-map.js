@@ -539,56 +539,116 @@ export function paintCity(canvas, yaw = restingYaw, density = 1) {
   return true;
 }
 
-function createCityAnimation(canvas) {
-  // Supersample fine roof outlines on standard-density displays too.
-  const draw = prepareCity(canvas, 1.5);
+function createCityAnimation(canvas, compact) {
+  // The original 720px surface already supersamples the narrow layout.
+  const draw = prepareCity(canvas, compact ? 1 : 1.5);
   if (!draw) return;
   const entrance = 4700;
   const loop = 16_000;
+  const returnDuration = 460;
   let elapsed = 0;
   let lastFrame;
   let frame;
   let painted = false;
+  let running = false;
+  let yaw = restingYaw;
+  let grabYaw;
+  let dragYaw;
+  let returnFrom;
 
-  function rotate() {
-    const time = performance.now();
-    elapsed += time - (lastFrame ?? time);
-    lastFrame = time;
-    const progress = Math.min(elapsed / entrance, 1);
-    const eased = progress * progress * (3 - 2 * progress);
-    const drift = elapsed < entrance ? .355 * Math.sin(eased * Math.PI) : .16 * (1 - Math.cos((elapsed - entrance) / loop * Math.PI * 2));
-    draw(restingYaw + drift);
+  function paint(angle) {
+    if (painted && angle === yaw) return;
+    draw(angle);
+    yaw = angle;
     if (!painted) {
       painted = true;
       self.postMessage('painted');
     }
-    frame = setTimeout(rotate, 40);
   }
 
-  return function setRunning(running) {
-    if (running) {
-      frame ??= setTimeout(rotate, 0);
-    } else if (frame !== undefined) {
-      clearTimeout(frame);
-      frame = undefined;
-      lastFrame = undefined;
+  function schedule(delay) {
+    if (running) frame ??= setTimeout(render, delay);
+  }
+
+  function stopFrame() {
+    clearTimeout(frame);
+    frame = undefined;
+    lastFrame = undefined;
+  }
+
+  function render() {
+    frame = undefined;
+    if (grabYaw !== undefined) {
+      paint(dragYaw);
+      return;
     }
+
+    const time = performance.now();
+    elapsed += time - (lastFrame ?? time);
+    lastFrame = time;
+    if (returnFrom !== undefined) {
+      const progress = Math.min(elapsed / returnDuration, 1);
+      paint(restingYaw + (returnFrom - restingYaw) * (1 - progress) ** 3);
+      if (progress === 1) {
+        returnFrom = undefined;
+        elapsed = entrance;
+      }
+    } else {
+      const progress = Math.min(elapsed / entrance, 1);
+      const eased = progress * progress * (3 - 2 * progress);
+      const drift = elapsed < entrance ? .355 * Math.sin(eased * Math.PI) : .16 * (1 - Math.cos((elapsed - entrance) / loop * Math.PI * 2));
+      paint(restingYaw + drift);
+    }
+    schedule(compact ? 50 : 40);
+  }
+
+  return {
+    setRunning(value) {
+      running = value;
+      if (running) schedule(0);
+      else stopFrame();
+    },
+    grab() {
+      stopFrame();
+      grabYaw = dragYaw = yaw;
+      returnFrom = undefined;
+    },
+    drag(offset) {
+      if (grabYaw === undefined) return;
+      // Keep the schematic within the short arc its layering was drawn for.
+      dragYaw = Math.max(restingYaw - .45, Math.min(restingYaw + .45, grabYaw + offset));
+      schedule(16);
+    },
+    release() {
+      if (grabYaw === undefined) return;
+      grabYaw = undefined;
+      stopFrame();
+      returnFrom = yaw;
+      elapsed = 0;
+      schedule(0);
+    },
   };
 }
 
 // The same module also exports paintCity for the static illustration and its visual tests.
 if (typeof document === 'undefined' && typeof self !== 'undefined') {
-  let surface;
-  let setRunning;
+  let settings;
+  let animation;
   self.onmessage = ({ data }) => {
     if (data === 'pause') {
-      setRunning?.(false);
+      animation?.setRunning(false);
     } else if (data === 'resume') {
-      setRunning ??= createCityAnimation(surface);
-      if (setRunning) setRunning(true);
+      animation ??= createCityAnimation(settings.surface, settings.compact);
+      if (animation) animation.setRunning(true);
       else self.postMessage('unavailable');
-    } else {
-      surface = data;
+    } else if (data === 'grab') {
+      animation?.grab();
+    } else if (data === 'release') {
+      animation?.release();
+    } else if (data.type === 'drag') {
+      animation?.drag(data.offset);
+    } else if (data.type === 'init') {
+      settings = data;
       self.postMessage('ready');
     }
   };

@@ -197,9 +197,21 @@ function setupMap() {
   let running = false;
   let failed = false;
   let painted = false;
+  let drag;
+
+  function endDrag() {
+    if (!drag) return;
+    const { pointerId, active } = drag;
+    drag = undefined;
+    if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
+    if (!active) return;
+    delete canvas.dataset.grabbed;
+    if (!failed) worker.postMessage('release');
+  }
 
   function fallback() {
     failed = true;
+    endDrag();
     worker?.terminate();
     delete canvas.dataset.rendered;
   }
@@ -213,6 +225,7 @@ function setupMap() {
         running = false;
         worker.postMessage('pause');
       }
+      endDrag();
       return;
     }
 
@@ -230,7 +243,8 @@ function setupMap() {
           } else if (data === 'unavailable') fallback();
         };
         const surface = canvas.transferControlToOffscreen();
-        worker.postMessage(surface, [surface]);
+        const compact = matchMedia('(pointer: coarse), (max-width: 48rem)').matches;
+        worker.postMessage({ type: 'init', surface, compact }, [surface]);
       } catch {
         fallback();
       }
@@ -253,6 +267,42 @@ function setupMap() {
   visibility.observe(range);
   motion.addEventListener('change', sync);
   document.addEventListener('visibilitychange', sync);
+
+  function grab() {
+    drag.active = true;
+    canvas.dataset.grabbed = '';
+    worker.postMessage('grab');
+  }
+
+  canvas.addEventListener('pointerdown', (event) => {
+    if (!running || !painted || drag || !event.isPrimary || event.button !== 0) return;
+    drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, width: canvas.clientWidth, active: false };
+    canvas.setPointerCapture(event.pointerId);
+    if (event.pointerType !== 'touch') grab();
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (event.pointerId !== drag?.pointerId) return;
+    if (event.pointerType === 'mouse' && !(event.buttons & 1)) {
+      endDrag();
+      return;
+    }
+    const distance = event.clientX - drag.x;
+    // A touch only grabs the map once the gesture is clearly horizontal.
+    if (!drag.active) {
+      if (Math.abs(distance) < 8 || Math.abs(distance) <= Math.abs(event.clientY - drag.y)) return;
+      grab();
+    }
+    worker.postMessage({ type: 'drag', offset: 1.8 * distance / drag.width });
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(type, (event) => {
+      if (event.pointerId === drag?.pointerId) endDrag();
+    });
+  }
+  // Pointerup can arrive on the last button of a mouse chord, after the left button was released.
+  canvas.addEventListener('mouseup', (event) => {
+    if (event.button === 0 && drag?.active) endDrag();
+  });
 }
 
 setupPlans();
