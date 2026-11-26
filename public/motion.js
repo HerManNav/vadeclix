@@ -14,7 +14,7 @@ function addCoverBlurFilters() {
       <feComposite in="soft" in2="SourceGraphic" operator="arithmetic" k2="${mix}" k3="${1 - mix}"/>
     </filter>`;
   }).join('');
-  document.body.append(svg);
+  document.body.prepend(svg);
 }
 
 function observeCoverBlur(slide) {
