@@ -142,6 +142,9 @@ test('keeps building brightness steady through the rotation angles that used to 
       { name: 'Western rooftops during the entrance', yaw: .02037483, rect: [369, 429, 13, 24] },
       { name: 'Central rooftops', yaw: -.04981386, rect: [521, 450, 17, 21] },
       { name: 'Eastern rooftops', yaw: -.04819094, rect: [745, 428, 17, 24] },
+      { name: 'City from the east', yaw: Math.PI / 2, rect: [50, 60, 980, 680] },
+      { name: 'City from the inland side', yaw: Math.PI, rect: [50, 60, 980, 680] },
+      { name: 'City from the west', yaw: -Math.PI / 2, rect: [50, 60, 980, 680] },
     ];
     function brightness(frame, index) {
       return .2126 * frame[index] + .7152 * frame[index + 1] + .0722 * frame[index + 2];
@@ -261,7 +264,7 @@ test('starts the map even if a touch is held when the worker becomes ready', asy
   await page.dispatchEvent('body', 'touchend', { touches: [] });
 });
 
-test('drags the map with the primary pointer and returns to its resting view', async ({ page, context, baseURL, browserName, hasTouch }) => {
+test('drags the map through a full turn with the primary pointer and returns to rest', async ({ page, context, baseURL, browserName, hasTouch }) => {
   await requireWorkerMap(page);
   test.skip(hasTouch && browserName !== 'chromium', 'Native touch sequences use the Chromium DevTools Protocol.');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -270,15 +273,17 @@ test('drags the map with the primary pointer and returns to its resting view', a
   const canvas = page.locator('.city-map[data-rendered]');
   await expect(canvas).toBeVisible();
   const bounds = await canvas.boundingBox();
-  const x = Math.round(bounds.x + bounds.width * .57);
-  const y = Math.round(bounds.y + bounds.height * .45);
+  const x = Math.round(bounds.x + bounds.width * .5);
+  const y = Math.round(bounds.y + bounds.height * .56);
   const frame = () => canvas.evaluate((element) => {
     const thumb = document.createElement('canvas');
     thumb.width = 64;
     thumb.height = 46;
-    thumb.getContext('2d').drawImage(element, 0, 0, 64, 46);
-    return thumb.toDataURL();
+    const ctx = thumb.getContext('2d');
+    ctx.drawImage(element, 0, 0, 64, 46);
+    return Array.from(ctx.getImageData(0, 0, 64, 46).data);
   });
+  const difference = (a, b) => a.reduce((sum, pixel, index) => sum + Math.abs(pixel - b[index]), 0) / a.length;
   const cdp = hasTouch ? await context.newCDPSession(page) : null;
   const touch = (type, x) => cdp.send('Input.dispatchTouchEvent', {
     type,
@@ -295,24 +300,33 @@ test('drags the map with the primary pointer and returns to its resting view', a
       await move(x + 35);
       await expect(canvas).not.toHaveAttribute('data-grabbed');
       const automatic = await frame();
-      await expect.poll(frame).not.toBe(automatic);
+      await expect.poll(async () => difference(await frame(), automatic)).toBeGreaterThan(0);
       await page.mouse.up({ button });
       await move(x);
     }
     await page.mouse.down();
   }
   await expect(canvas).toHaveAttribute('data-grabbed', '');
+  await move(x);
+  await page.waitForTimeout(100);
   const start = await frame();
-  await move(x + 45);
-  await expect.poll(frame).not.toBe(start);
-  await page.waitForTimeout(100);
-  const right = await frame();
-  await move(x - Math.round(bounds.width * .35));
-  await expect.poll(frame).not.toBe(right);
-  await page.waitForTimeout(100);
+  const dragTo = (turns) => move(x + bounds.width * .5 * turns);
+  let previous = start;
+  for (const waypoints of [[.25, .5, .75, 1], [-.25, -.5, -.75, -1]]) {
+    for (const turns of waypoints) {
+      await dragTo(turns);
+      await expect.poll(async () => difference(await frame(), previous)).toBeGreaterThan(5);
+      previous = await frame();
+    }
+    // Emulated touch coordinates can round the turn by a pixel.
+    expect(difference(previous, start)).toBeLessThan(10);
+  }
+
+  await dragTo(.5);
+  await expect.poll(async () => difference(await frame(), start)).toBeGreaterThan(5);
   const held = await frame();
   await page.waitForTimeout(240);
-  expect(await frame()).toBe(held);
+  expect(difference(await frame(), held)).toBe(0);
   expect(await page.evaluate(() => scrollY)).toBe(0);
 
   // The worker draws a resting frame before starting the loop again.
@@ -349,7 +363,7 @@ test('drags the map with the primary pointer and returns to its resting view', a
   const distance = await page.evaluate(() => window.returnDistance);
   expect(distance.from).toBeGreaterThan(distance.closest + 1.5);
   const resumed = await frame();
-  await expect.poll(frame).not.toBe(resumed);
+  await expect.poll(async () => difference(await frame(), resumed)).toBeGreaterThan(0);
 });
 
 test('scrolls normally when a vertical swipe begins on the map', async ({ page, context, baseURL, browserName, hasTouch }) => {

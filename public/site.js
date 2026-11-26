@@ -276,7 +276,8 @@ function setupMap() {
 
   canvas.addEventListener('pointerdown', (event) => {
     if (!running || !painted || drag || !event.isPrimary || event.button !== 0) return;
-    drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, width: canvas.clientWidth, active: false };
+    const radiansPerPixel = 4 * Math.PI / canvas.clientWidth;
+    drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, radiansPerPixel, active: false };
     canvas.setPointerCapture(event.pointerId);
     if (event.pointerType !== 'touch') grab();
   });
@@ -292,7 +293,7 @@ function setupMap() {
       if (Math.abs(distance) < 8 || Math.abs(distance) <= Math.abs(event.clientY - drag.y)) return;
       grab();
     }
-    worker.postMessage({ type: 'drag', offset: 1.8 * distance / drag.width });
+    worker.postMessage({ type: 'drag', offset: distance * drag.radiansPerPixel });
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     canvas.addEventListener(type, (event) => {

@@ -162,6 +162,8 @@ test('keeps plans clear during keyboard navigation and leaves space after the ca
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(interest.and(page.locator(':focus-visible'))).toBeFocused();
+  // Let the keyboard focus handler place the link before scrolling over it.
+  await page.evaluate(() => new Promise(requestAnimationFrame));
   await scrollIntoCover(page, '#plantillas', .55);
   await expect(interest).toBeFocused();
   await expect.poll(() => blurAt(interest)).toBe(0);

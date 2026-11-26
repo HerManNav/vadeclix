@@ -142,11 +142,8 @@ let city;
 
 function createMapRenderer(ctx) {
   city ??= makeCity();
-  // The camera rocks over a short arc. Keep overlapping lots layered as in the
-  // resting illustration, even when their ground anchors cross in projection.
-  const depthX = Math.sin(restingYaw);
-  const depthY = Math.cos(restingYaw);
   let sine, cosine;
+  const depth = (x, y) => x * sine + y * cosine;
   const scale = 50.5;
   const project = ([x, y], height = 0) => [365 + (x * cosine - y * sine) * scale, 266 + (x * sine + y * cosine) * scale * .66 - height * scale * .88];
 
@@ -215,7 +212,7 @@ function createMapRenderer(ctx) {
     [-.24, -.24, 1.04, .07], [-.105, -.29, 1.15, .077], [.15, -.29, 1.15, .077], [.27, -.23, 1.01, .07],
     [-.13, -.12, 1.23, .089], [.14, -.11, 1.23, .089], [-.10, .12, 1.19, .087], [.15, .13, 1.19, .087],
     [0, .015, 1.59, .135], [-.24, .24, .88, .072], [-.087, .29, 1.01, .076], [.12, .29, 1.01, .076], [.26, .23, .88, .072],
-  ].sort(([ax, ay], [bx, by]) => (ax - bx) * depthX + (ay - by) * depthY);
+  ];
 
   function basilica() {
     const [x, y] = sagrada;
@@ -255,6 +252,31 @@ function createMapRenderer(ctx) {
     ctx.stroke();
   }
 
+  // Extrude a clockwise outline in the x/height plane. Draw only outward-facing sides.
+  function verticalSlab(x, y, outline, halfDepth, material, strokeWidth) {
+    const face = (side) => outline.map(([dx, height]) => project([x + dx, y + side], height));
+    const back = face(-halfDepth);
+    const front = face(halfDepth);
+    for (let i = 0; i < outline.length; i++) {
+      const j = (i + 1) % outline.length;
+      const [ax, ay] = back[i];
+      const [bx, by] = back[j];
+      const [fx, fy] = front[i];
+      const area = (bx - ax) * (fy - ay) - (by - ay) * (fx - ax);
+      if (area > 0) polygon([back[i], back[j], front[j], front[i]], material.roof, seam, .5 * Math.min(1, area));
+    }
+    polygon(cosine >= 0 ? front : back, cosine >= 0 ? material.face : material.shadow,
+      seam, strokeWidth * Math.min(1, 8 * Math.abs(cosine)));
+  }
+
+  function frontDetail(draw) {
+    if (cosine <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, 8 * cosine);
+    draw();
+    ctx.restore();
+  }
+
   function portTower([x, y], braced) {
     const width = .26;
     const depth = .23;
@@ -264,13 +286,15 @@ function createMapRenderer(ctx) {
     const right = x + width / 2;
     buildingSlab(rectangle(x - .19, y - .16, .38, .32), lilac, .1, .023);
     buildingSlab(rectangle(left, y - depth / 2, width, depth), braced ? slate : lilac, height, .1);
-    for (let level = .32; level < height; level += .23) line([[left, front], [right, front]], seam, .65, level);
-    if (braced) {
-      for (let base = .15; base < 1; base += .35) {
-        raisedLine([[left, front, base], [right, front, base + .35]], trim, .75);
-        raisedLine([[right, front, base], [left, front, base + .35]], trim, .75);
+    frontDetail(() => {
+      for (let level = .32; level < height; level += .23) line([[left, front], [right, front]], seam, .65, level);
+      if (braced) {
+        for (let base = .15; base < 1; base += .35) {
+          raisedLine([[left, front, base], [right, front, base + .35]], trim, .75);
+          raisedLine([[right, front, base], [left, front, base + .35]], trim, .75);
+        }
       }
-    }
+    });
   }
 
   function venetianTower([x, y]) {
@@ -279,10 +303,13 @@ function createMapRenderer(ctx) {
     const crown = rectangle(x - .108, y - .108, .216, .216);
     buildingSlab(crown, stone, .58, .49);
     const top = project([x, y], .73);
-    for (const [first, second] of [[1, 2], [2, 3]]) {
-      polygon([project(crown[first], .58), project(crown[second], .58), top], first === 1 ? stone.face : stone.roof, seam, .6);
+    const roof = crown.map((point) => project(point, .58));
+    for (let i = 0; i < roof.length; i++) {
+      const next = roof[(i + 1) % roof.length];
+      const width = roof[i][0] - next[0];
+      if (width > 0) polygon([roof[i], next, top], i % 2 ? stone.face : stone.roof, seam, .6 * Math.min(1, width));
     }
-    raisedLine([[x, y + .109, .512], [x, y + .109, .563]], stone.shadow, 1.25);
+    frontDetail(() => raisedLine([[x, y + .109, .512], [x, y + .109, .563]], stone.shadow, 1.25));
   }
 
   function olympicMast() {
@@ -292,11 +319,7 @@ function createMapRenderer(ctx) {
 
     // The curved leg rises from one side of the plinth to the horizontal antenna ring.
     const leg = [[.28, .25], [.29, .47], [.23, .69], [.13, .89], [-.02, 1.076], [-.085, 1.11], [.023, 1.13], [.19, .96], [.32, .75], [.4, .54], [.44, .25]];
-    const back = leg.map(([dx, z]) => project([x + dx, y - .07], z));
-    const front = leg.map(([dx, z]) => project([x + dx, y + .07], z));
-    polygon(back, slate.shadow);
-    for (let i = 1; i < leg.length; i++) polygon([back[i - 1], back[i], front[i], front[i - 1]], slate.face);
-    polygon(front, slate.roof, seam, .65);
+    verticalSlab(x, y, leg, .07, { shadow: slate.shadow, face: slate.roof, roof: slate.face }, .65);
 
     polygon([
       project([needle[0] - .022, y], .87), project([needle[0] + .022, y], .87),
@@ -329,13 +352,10 @@ function createMapRenderer(ctx) {
       return [Math.cos(angle) * .119, .226 + Math.sin(angle) * .118];
     });
     const face = [[-width, .042], [-width, .49], [width, .49], [width, .042], [.119, .042], ...arch, [-.119, .042]];
-    const projectedFace = (side) => face.map(([dx, height]) => project([x + dx, y + side], height));
     buildingSlab(rectangle(x - .31, y - .16, .62, .32), lilac, .035, .022);
-    polygon(projectedFace(-depth), stone.shadow, seam, .75);
-    polygon([project([x + width, y - depth], .49), project([x + width, y + depth], .49), project([x + width, y + depth], .042), project([x + width, y - depth], .042)], stone.shadow, seam, .56);
-    polygon(projectedFace(depth), stone.face, seam, .72);
+    verticalSlab(x, y, face, depth, stone, .72);
     buildingSlab(rectangle(x - .271, y - .09, .542, .18), stone, .523, .465);
-    raisedLine(arch.map(([dx, height]) => [x + dx, y + depth + .006, height + .027]), stone.roof, .67);
+    frontDetail(() => raisedLine(arch.map(([dx, height]) => [x + dx, y + depth + .006, height + .027]), stone.roof, .67));
   }
 
   function colomMonument() {
@@ -351,16 +371,14 @@ function createMapRenderer(ctx) {
     const [x, y] = hotelW;
     const depth = .092;
     const sail = [[-.29, .10], [-.34, .27], [-.31, .43], [-.225, .57], [-.112, .70], [.03, .81], [.16, .855], [.185, .79], [.185, .10]];
-    const back = sail.map(([dx, height]) => project([x + dx, y - depth], height));
-    const front = sail.map(([dx, height]) => project([x + dx, y + depth], height));
     buildingSlab(rectangle(x - .39, y - .14, .67, .33), lilac, .10, .025);
-    polygon(back, slate.shadow, seam, .69);
-    for (let i = 0; i < sail.length - 1; i++) polygon([back[i], back[i + 1], front[i + 1], front[i]], slate.roof, seam, .48);
-    polygon(front, slate.face, seam, .82);
-    for (const index of [1, 3, 5]) {
-      const [dx, height] = sail[index];
-      line([[x + dx + .035, y + depth], [x + .17, y + depth]], seam, .65, height - .025);
-    }
+    verticalSlab(x, y, sail, depth, slate, .82);
+    frontDetail(() => {
+      for (const index of [1, 3, 5]) {
+        const [dx, height] = sail[index];
+        line([[x + dx + .035, y + depth], [x + .17, y + depth]], seam, .65, height - .025);
+      }
+    });
   }
 
   function magicFountain() {
@@ -441,14 +459,17 @@ function createMapRenderer(ctx) {
   function threeChimneys() {
     const [x, y] = tresXemeneies;
     buildingSlab(rectangle(x - .47, y - .18, .94, .39), lilac, .075, .028);
-    for (const dx of [.29, .01, -.31]) {
+    const hall = rectangle(x - .45, y + .11, .90, .14);
+    if (cosine < 0) buildingSlab(hall, slate, .225, .075);
+    const offsets = depth(1, -.055) < 0 ? [.29, .01, -.31] : [-.31, .01, .29];
+    for (const dx of offsets) {
       const shaft = [x + dx, y - .055 * dx];
       // Each stack rises from its own tall boiler house and ends in a metal tip.
       buildingSlab(rectangle(shaft[0] - .115, shaft[1] - .105, .23, .21), slate, .77, .075);
       taperedTower(shaft, .072, .071, [[.77, 1.10], [1.48, .87]], stone, 10);
       taperedTower(shaft, .061, .061, [[1.48, 1], [1.645, 1]], slate, 10);
     }
-    buildingSlab(rectangle(x - .45, y + .11, .90, .14), slate, .225, .075);
+    if (cosine >= 0) buildingSlab(hall, slate, .225, .075);
   }
 
   const landmarks = [
@@ -457,12 +478,17 @@ function createMapRenderer(ctx) {
     [olympicTower, olympicMast], [collserola, collserolaMast], [arc, triumphalArch], [colom, colomMonument], [hotelW, sailHotel],
     [fontMagica, magicFountain], [campNou, stadium], [parkGuell, guellTerrace], [tresXemeneies, threeChimneys],
   ];
-  const buildings = [...city.buildings, ...landmarks.map(([[x, y], draw]) => ({ x, y, draw }))];
-  buildings.sort((a, b) => (a.x - b.x) * depthX + (a.y - b.y) * depthY);
+  const buildings = [
+    ...city.buildings.map((building) => ({ ...building, x: building.x + building.w / 2, y: building.y + building.h / 2 })),
+    ...landmarks.map(([[x, y], draw]) => ({ x, y, draw })),
+  ];
 
   return function drawMap(yaw) {
     sine = Math.sin(yaw);
     cosine = Math.cos(yaw);
+    for (const building of buildings) building.depth = depth(building.x, building.y);
+    buildings.sort((a, b) => a.depth - b.depth);
+    spires.sort(([ax, ay], [bx, by]) => depth(ax - bx, ay - by));
     ctx.clearRect(0, 0, 720, 520);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
@@ -615,8 +641,9 @@ function createCityAnimation(canvas, compact) {
     },
     drag(offset) {
       if (grabYaw === undefined) return;
-      // Keep the schematic within the short arc its layering was drawn for.
-      dragYaw = Math.max(restingYaw - .45, Math.min(restingYaw + .45, grabYaw + offset));
+      const relativeYaw = grabYaw + offset - restingYaw;
+      // Keep the angle within a half turn of rest so release takes the shorter path.
+      dragYaw = restingYaw + Math.atan2(Math.sin(relativeYaw), Math.cos(relativeYaw));
       schedule(16);
     },
     release() {
