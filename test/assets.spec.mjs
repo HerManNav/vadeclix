@@ -273,7 +273,7 @@ test('drags the map through a full turn with the primary pointer and returns to 
   const canvas = page.locator('.city-map[data-rendered]');
   await expect(canvas).toBeVisible();
   const bounds = await canvas.boundingBox();
-  const x = Math.round(bounds.x + bounds.width * .5);
+  const x = Math.round(bounds.x + bounds.width * .22);
   const y = Math.round(bounds.y + bounds.height * .56);
   const frame = () => canvas.evaluate((element) => {
     const thumb = document.createElement('canvas');
@@ -310,9 +310,9 @@ test('drags the map through a full turn with the primary pointer and returns to 
   await move(x);
   await page.waitForTimeout(100);
   const start = await frame();
-  const dragTo = (turns) => move(x + bounds.width * .5 * turns);
+  const dragTo = (turns) => move(x + bounds.width * .64 * turns);
   let previous = start;
-  for (const waypoints of [[.25, .5, .75, 1], [-.25, -.5, -.75, -1]]) {
+  for (const waypoints of [[.25, .5, .75, 1], [.75, .5, .25, 0]]) {
     for (const turns of waypoints) {
       await dragTo(turns);
       await expect.poll(async () => difference(await frame(), previous)).toBeGreaterThan(5);
@@ -348,20 +348,24 @@ test('drags the map through a full turn with the primary pointer and returns to 
     const resting = pixels(rest);
     const distanceFromRest = () => pixels(map).reduce((sum, value, index) => sum + Math.abs(value - resting[index]), 0) / resting.length;
     const heldDistance = distanceFromRest();
-    window.returnDistance = { from: heldDistance, closest: heldDistance };
-    const until = performance.now() + 2000;
-    function sample() {
-      window.returnDistance.closest = Math.min(window.returnDistance.closest, distanceFromRest());
+    window.returnDistance = { from: heldDistance, closest: heldDistance, nearRestAt: null };
+    const until = performance.now() + 2400;
+    function sample(time) {
+      const distance = distanceFromRest();
+      window.returnDistance.closest = Math.min(window.returnDistance.closest, distance);
+      if (distance < 5.5) window.returnDistance.nearRestAt ??= time;
       if (performance.now() < until) requestAnimationFrame(sample);
     }
     requestAnimationFrame(sample);
   });
+  const releasedAt = await page.evaluate(() => performance.now());
   if (hasTouch) await touch('touchEnd');
   else await page.mouse.up();
   await expect(canvas).not.toHaveAttribute('data-grabbed');
   await expect.poll(() => page.evaluate(() => window.returnDistance.closest)).toBeLessThan(5.5);
   const distance = await page.evaluate(() => window.returnDistance);
   expect(distance.from).toBeGreaterThan(distance.closest + 1.5);
+  expect(distance.nearRestAt - releasedAt).toBeGreaterThan(650);
   const resumed = await frame();
   await expect.poll(async () => difference(await frame(), resumed)).toBeGreaterThan(0);
 });

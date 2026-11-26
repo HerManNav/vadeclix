@@ -571,7 +571,7 @@ function createCityAnimation(canvas, compact) {
   if (!draw) return;
   const entrance = 4700;
   const loop = 16_000;
-  const returnDuration = 460;
+  const returnDuration = 1350;
   let elapsed = 0;
   let lastFrame;
   let frame;
@@ -614,7 +614,8 @@ function createCityAnimation(canvas, compact) {
     lastFrame = time;
     if (returnFrom !== undefined) {
       const progress = Math.min(elapsed / returnDuration, 1);
-      paint(restingYaw + (returnFrom - restingYaw) * (1 - progress) ** 3);
+      const eased = progress * progress * (3 - 2 * progress);
+      paint(restingYaw + (returnFrom - restingYaw) * (1 - eased));
       if (progress === 1) {
         returnFrom = undefined;
         elapsed = entrance;
@@ -625,7 +626,7 @@ function createCityAnimation(canvas, compact) {
       const drift = elapsed < entrance ? .355 * Math.sin(eased * Math.PI) : .16 * (1 - Math.cos((elapsed - entrance) / loop * Math.PI * 2));
       paint(restingYaw + drift);
     }
-    schedule(compact ? 50 : 40);
+    schedule(returnFrom !== undefined ? 32 : compact ? 50 : 40);
   }
 
   return {
