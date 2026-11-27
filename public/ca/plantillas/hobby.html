@@ -7,28 +7,34 @@
   <meta name="description" content="Peça Menuda, botiga de modelisme a Barcelona. Planadors, tramvies i petits diorames per muntar a casa.">
   <title>Peça Menuda · Botiga de modelisme</title>
   <link rel="icon" href="/plantillas/hobby/marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/showcase-header.css">
   <link rel="stylesheet" href="/plantillas/hobby/hobby.css">
   <link rel="stylesheet" href="/language.css">
+  <script src="/showcase-header.js" defer></script>
   <script src="/language.js" defer></script>
   <script src="/plantillas/demo-form.js" defer></script>
   <script src="/plantillas/hobby/catalogo.js" defer></script>
+  <script src="/plantillas/hobby/talleres.js" defer></script>
 </head>
 <body id="inicio">
   <a class="skip" href="#principal">Salta al contingut</a>
-  <header class="mast shell">
-    <a class="brand" href="#inicio" aria-label="Peça Menuda, inici"><img src="/plantillas/hobby/marca.svg" width="42" height="42" alt=""><span lang="ca">Peça Menuda</span></a>
-    <nav aria-label="Navegació principal">
-      <a href="#catalogo">Catàleg</a>
-      <a href="#contacto">Contacte</a>
-      <details class="language-menu">
-        <summary aria-label="CA · Canvia l’idioma (català)"><span>CA</span></summary>
-        <div class="language-options">
-          <a href="/plantillas/hobby" hreflang="es" lang="es">Español</a>
-          <a href="/ca/plantillas/hobby" hreflang="ca" lang="ca" aria-current="true">Català</a>
-          <a href="/en/plantillas/hobby" hreflang="en" lang="en">English</a>
-        </div>
-      </details>
-    </nav>
+  <header class="showcase-header">
+    <div class="mast shell">
+      <a class="brand" href="#inicio" aria-label="Peça Menuda, inici"><img src="/plantillas/hobby/marca.svg" width="42" height="42" alt=""><span lang="ca">Peça Menuda</span></a>
+      <nav aria-label="Navegació principal">
+        <a href="#catalogo">Catàleg</a>
+        <a href="#tallers">Tallers</a>
+        <a href="#contacto">Contacte</a>
+        <details class="language-menu">
+          <summary aria-label="CA · Canvia l’idioma (català)"><span>CA</span></summary>
+          <div class="language-options">
+            <a href="/plantillas/hobby" hreflang="es" lang="es">Español</a>
+            <a href="/ca/plantillas/hobby" hreflang="ca" lang="ca" aria-current="true">Català</a>
+            <a href="/en/plantillas/hobby" hreflang="en" lang="en">English</a>
+          </div>
+        </details>
+      </nav>
+    </div>
   </header>
   <main id="principal">
     <section class="hero shell" aria-labelledby="titulo">
@@ -56,7 +62,7 @@
           <div class="product-info">
             <p class="spec">Modelisme ferroviari · 1:32</p>
             <div class="product-name"><h3>Tramvia de barri</h3><span>59 €</span></div>
-            <p>Carrosseria de fusta i detalls de llautó. Inclou un tram de via per exposar-lo.</p>
+            <p>Kit estàtic amb carrosseria de fusta pretallada, peces de llautó i un tram de via per exposar-lo. Muntatge intermedi. Cola i pintura a part.</p>
           </div>
         </li>
         <li>
@@ -64,7 +70,7 @@
           <div class="product-info">
             <p class="spec">Diorama · 1:24</p>
             <div class="product-name"><h3>La llibreria</h3><span>42 €</span></div>
-            <p>Una botiga entre dos prestatges. Munta l’aparador, enquaderna els llibres i col·loca cada test.</p>
+            <p>L’aparador i els prestatges venen pretallats. Munta l’interior, plega les capsetes de paper que fan de llibres i pinta el marc de la façana. Cola a part.</p>
           </div>
         </li>
         <li>
@@ -72,10 +78,51 @@
           <div class="product-info">
             <p class="spec">Aeromodelisme · 38 cm</p>
             <div class="product-name"><h3>Planador de balsa</h3><span>28 €</span></div>
-            <p>Llistons lleugers i paper de seda groc. Un primer avió de vol lliure per muntar en una tarda.</p>
+            <p>Fa 38 cm d’envergadura. Porta llistons de balsa, paper de seda, un plànol a mida real i llast per ajustar el vol. Et caldran un cúter i cola de fusta.</p>
+          </div>
+        </li>
+        <li>
+          <img class="product-photo" loading="lazy" src="/plantillas/hobby/faro.webp" width="810" height="540" alt="Far en miniatura amb la torre blanca i la llanterna vermella al banc de treball.">
+          <div class="product-info">
+            <p class="spec">Modelisme naval · 1:72</p>
+            <div class="product-name"><h3>Far de fusta</h3><span>36 €</span></div>
+            <p>La torre es munta amb peces de fusta pretallades i encaixa en una base rocosa. Inclou la barana i el plànol. Pinzell, cola i pintura a part.</p>
+          </div>
+        </li>
+        <li>
+          <img class="product-photo" loading="lazy" src="/plantillas/hobby/rally.webp" width="810" height="540" alt="Maqueta d’un cotxe de ral·li blanc amb franges vermelles a la base de tall.">
+          <div class="product-info">
+            <p class="spec">Automodelisme · 1:24</p>
+            <div class="product-name"><h3>Ral·li dels 80</h3><span>31 €</span></div>
+            <p>Carrosseria de plàstic, rodes de goma i calques per a les franges. Un cop muntat fa uns 16 cm. Et caldran cola per a plàstic i pintura.</p>
           </div>
         </li>
       </ul>
+    </section>
+    <section id="tallers" class="workshops shell" aria-labelledby="workshop-title">
+      <h2 id="workshop-title">Propers tallers<span class="period">.</span></h2>
+      <img class="workshop-photo" src="/plantillas/hobby/taller-modelismo.webp" width="930" height="620" loading="lazy" alt="Dos participants munten maquetes amb l’instructor a la taula de la botiga.">
+      <div class="workshop-grid">
+        <article>
+          <p class="spec">Classe magistral · Dissabte, 12 de desembre de 2026</p>
+          <h3>Pinta una maqueta</h3>
+          <p>De 10.30 a 13 h. Practica la imprimació, la pintura i l’envelliment amb una peça de prova. Inclou la peça, les pintures i els pinzells. No cal experiència.</p>
+          <p class="group-note" id="group-note">Total per grup</p>
+          <dl class="group-prices" aria-labelledby="group-note">
+            <div><dt>2 persones</dt><dd>70 €</dd></div>
+            <div><dt>3 persones</dt><dd>99 €</dd></div>
+            <div><dt>4 persones</dt><dd>124 €</dd></div>
+          </dl>
+          <a href="#consulta-taller" data-workshop="master">Pregunta per la classe <span aria-hidden="true">↘</span></a>
+        </article>
+        <article>
+          <p class="spec">Dues classes setmanals · A partir de l’11 de gener de 2027</p>
+          <h3>Modelisme al vespre</h3>
+          <p>De dilluns a divendres, de 18.30 a 20 h. Tria dos dies fixos. Porta la teva maqueta i t’ajudem a muntar-la i pintar-la al teu ritme. Al taller hi ha eines d’ús comú.</p>
+          <p class="monthly">62 € al mes per persona</p>
+          <a href="#consulta-taller" data-workshop="weekly">Tria dos dies <span aria-hidden="true">↘</span></a>
+        </article>
+      </div>
     </section>
     <section class="contact" id="contacto" aria-labelledby="contact-title">
       <div class="contact-grid shell">
@@ -88,8 +135,34 @@
             <span class="social"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="/assets/icons.svg#instagram"></use></svg><span class="sr-only">Instagram </span>@pecamenuda.maquetas</span>
           </address>
         </div>
-        <form data-demo-form method="post">
-          <h3>Pregunta’ns per un kit</h3>
+        <form id="consulta-taller" data-demo-form method="post" aria-labelledby="consulta-title">
+          <h3 id="consulta-title">Pregunta’ns per un kit o un taller</h3>
+          <label>Sobre què ens vols preguntar?
+            <select name="taller" data-workshop-choice>
+              <option value="">Kits i altres consultes</option>
+              <option value="master">Pinta una maqueta</option>
+              <option value="weekly">Modelisme al vespre</option>
+            </select>
+          </label>
+          <fieldset class="workshop-fields" data-workshop-fields="master" hidden disabled>
+            <legend>Mida del grup</legend>
+            <select name="grupo" aria-label="Mida del grup">
+              <option value="2">2 persones · 70 €</option>
+              <option value="3">3 persones · 99 €</option>
+              <option value="4">4 persones · 124 €</option>
+            </select>
+          </fieldset>
+          <fieldset class="workshop-fields" data-workshop-fields="weekly" hidden disabled>
+            <legend>Dies de classe</legend>
+            <p id="day-hint">Tria exactament dues tardes.</p>
+            <div class="day-choices">
+              <label><input type="checkbox" name="dias" value="lunes" aria-describedby="day-hint">Dilluns</label>
+              <label><input type="checkbox" name="dias" value="martes" aria-describedby="day-hint">Dimarts</label>
+              <label><input type="checkbox" name="dias" value="miercoles" aria-describedby="day-hint">Dimecres</label>
+              <label><input type="checkbox" name="dias" value="jueves" aria-describedby="day-hint">Dijous</label>
+              <label><input type="checkbox" name="dias" value="viernes" aria-describedby="day-hint">Divendres</label>
+            </div>
+          </fieldset>
           <div class="form-row">
             <label>Nom<input name="nombre" autocomplete="name" required maxlength="100"></label>
             <label>Correu electrònic<input name="email" type="email" autocomplete="email" required maxlength="254"></label>

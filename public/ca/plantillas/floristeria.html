@@ -7,31 +7,36 @@
   <meta name="theme-color" content="#f9f6ed">
   <title>Malva de Mar · Floristeria de barri</title>
   <link rel="icon" href="/plantillas/floristeria/malva.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/showcase-header.css">
   <link rel="stylesheet" href="/plantillas/floristeria/floristeria.css">
   <link rel="stylesheet" href="/language.css">
+  <script src="/showcase-header.js" defer></script>
   <script src="/language.js" defer></script>
   <script src="/plantillas/demo-form.js" defer></script>
 </head>
 <body id="inicio">
   <a class="skip" href="#contenido">Salta al contingut</a>
-  <header class="masthead wrap">
-    <a href="#inicio" class="wordmark" aria-label="Malva de Mar, inici">
-      <img src="/plantillas/floristeria/malva.svg" width="43" height="43" alt="">
-      <span>Malva de Mar</span>
-    </a>
-    <nav aria-label="Navegació principal">
-      <a href="#ramos">Rams</a>
-      <a href="#taller">El taller</a>
-      <a href="#contacto">Contacte</a>
-      <details class="language-menu">
-        <summary aria-label="CA · Canvia l’idioma (català)"><span>CA</span></summary>
-        <div class="language-options">
-          <a href="/plantillas/floristeria" hreflang="es" lang="es">Español</a>
-          <a href="/ca/plantillas/floristeria" hreflang="ca" lang="ca" aria-current="true">Català</a>
-          <a href="/en/plantillas/floristeria" hreflang="en" lang="en">English</a>
-        </div>
-      </details>
-    </nav>
+  <header class="showcase-header">
+    <div class="masthead wrap">
+      <a href="#inicio" class="wordmark" aria-label="Malva de Mar, inici">
+        <img src="/plantillas/floristeria/malva.svg" width="43" height="43" alt="">
+        <span>Malva de Mar</span>
+      </a>
+      <nav aria-label="Navegació principal">
+        <a href="#ramos">Rams</a>
+        <a href="#temporadas">Agenda</a>
+        <a href="#taller">El taller</a>
+        <a href="#contacto">Contacte</a>
+        <details class="language-menu">
+          <summary aria-label="CA · Canvia l’idioma (català)"><span>CA</span></summary>
+          <div class="language-options">
+            <a href="/plantillas/floristeria" hreflang="es" lang="es">Español</a>
+            <a href="/ca/plantillas/floristeria" hreflang="ca" lang="ca" aria-current="true">Català</a>
+            <a href="/en/plantillas/floristeria" hreflang="en" lang="en">English</a>
+          </div>
+        </details>
+      </nav>
+    </div>
   </header>
   <main id="contenido">
     <section aria-labelledby="portada" class="welcome">
@@ -55,22 +60,61 @@
         </div>
         <p>Triem les flors al mercat i lliguem cada ram el dia que el vens a buscar.</p>
       </div>
-      <div class="products">
+      <div class="products" role="group" aria-labelledby="coleccion" tabindex="0">
         <article class="product malva">
           <img src="/plantillas/floristeria/ramo-malva.webp" alt="A l’entrada, la florista sosté un ram de dàlies de color gerd i lisianthus de color corall." width="850" height="680" loading="lazy">
           <div class="product-label"><h3>Ram Malva</h3><p>38 €</p></div>
-          <p>Flors de temporada de color gerd i corall, amb un toc de groc.</p>
+          <p>Entre 12 i 15 tiges de dàlia, lisianthus i solidago, lligades en espiral i embolicades amb paper kraft. Les dàlies poden variar segons el que arribi aquella setmana.</p>
         </article>
         <article class="product sol">
           <img src="/plantillas/floristeria/ramo-de-sol.webp" alt="Roses grogues i margarides embolicades amb paper kraft damunt la taula de treball." width="720" height="900" loading="lazy">
           <div class="product-label"><h3>Ram de sol</h3><p>32 €</p></div>
-          <p>Roses grogues i margarides petites, amb tiges llargues per al teu gerro.</p>
+          <p>Roses grogues i margarides petites amb les tiges llargues i sense les fulles de baix. Queda bé en un gerro d’uns 25 cm.</p>
         </article>
         <article class="product seco">
           <img src="/plantillas/floristeria/siempreviva.webp" alt="Ramet de flors seques daurades i blanques en una galleda de zinc al costat de la porta." width="720" height="900" loading="lazy">
           <div class="product-label"><h3>Sempreviva</h3><p>26 €</p></div>
-          <p>Un ram sec de semprevives, limònium i lli que conserva els tons daurats.</p>
+          <p>Semprevives, limònium i lli sec lligats a mà. Posa’l en un gerro sense aigua i lluny del sol directe per conservar-ne el color.</p>
         </article>
+        <article class="product">
+          <img src="/plantillas/floristeria/tulipanes.webp" alt="Tulipes blanques i eucaliptus lligats al taulell de fusta." width="720" height="900" loading="lazy">
+          <div class="product-label"><h3>Tulipes blanques</h3><p>29 €</p></div>
+          <p>Deu tulipes blanques amb unes branques d’eucaliptus. Emporta-te-les encara tancades i retalla les tiges abans de posar-les en aigua.</p>
+        </article>
+        <article class="product">
+          <img src="/plantillas/floristeria/zinnias.webp" alt="Un ram de zínnies i cosmos embolicat amb paper kraft a la taula de la floristeria." width="720" height="900" loading="lazy">
+          <div class="product-label"><h3>Zínnies i cosmos</h3><p>34 €</p></div>
+          <p>Zínnies de color rosa i albercoc amb cosmos de tija lleugera, lligades en un ram obert. El preparem a l’estiu i a principi de tardor.</p>
+        </article>
+      </div>
+    </section>
+    <section id="temporadas" class="flower-exhibitions" aria-labelledby="temporadas-title">
+      <div class="wrap">
+        <div class="season-intro">
+          <div>
+            <p class="kicker"><span></span>A Gràcia</p>
+            <h2 id="temporadas-title">Pròximes <em>exposicions</em></h2>
+            <p>Donem la benvinguda a cada estació amb una mostra de composicions florals a la botiga. Pots venir a veure-les dins l’horari indicat. Entrada lliure.</p>
+          </div>
+          <img src="/plantillas/floristeria/exposicion-gracia.webp" width="1140" height="760" loading="lazy" alt="Rams d’hivern i testos al carrer, sota el tendal de ratlles de la floristeria.">
+        </div>
+        <div class="season-list">
+          <article>
+            <p class="season-time"><strong>Hivern</strong><time datetime="2026-12-12">12 de desembre de 2026</time><span>10.30–14 h</span></p>
+            <div>
+              <h3>Flors blanques i branques nues</h3>
+              <p>Rams de ranuncles i el·lèbors blancs amb eucaliptus i branques nues. Els exposem sobre bancs i caixes davant de la botiga, amb testos de ciclamen.</p>
+            </div>
+          </article>
+          <article>
+            <p class="season-time"><strong>Primavera</strong><time datetime="2027-03-20">20 de març de 2027</time><span>10.30–14 h</span></p>
+            <div>
+              <h3>Un aparador de bulbs</h3>
+              <p>Tulipes de diversos colors, narcisos grocs i muscaris blaus en gerros de diferents alçades. Una mostra de les primeres flors de primavera.</p>
+            </div>
+          </article>
+        </div>
+        <a class="button" href="#taller">Veure l’adreça <span aria-hidden="true">↘</span></a>
       </div>
     </section>
     <section id="taller" class="studio" aria-labelledby="ubicacion">
@@ -93,7 +137,7 @@
       <div class="contact-copy">
         <p class="kicker"><span></span>Encàrrecs i consultes</p>
         <h2 id="encargos">Quines flors<br><em>busques?</em></h2>
-        <p>Explica’ns què tens al cap i per a quin dia necessites el ram.</p>
+        <p>Digues-nos per a quin dia necessites el ram o pregunta’ns per les exposicions.</p>
       </div>
       <form data-demo-form>
         <div class="field-pair">

@@ -7,27 +7,31 @@
   <meta name="theme-color" content="#23251f">
   <title>Ràpid Pespunte · Shoe repairs in Sants</title>
   <link rel="icon" href="/plantillas/taller/marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/showcase-header.css">
   <link rel="stylesheet" href="/plantillas/taller/taller.css">
   <link rel="stylesheet" href="/language.css">
+  <script src="/showcase-header.js" defer></script>
   <script src="/language.js" defer></script>
   <script src="/plantillas/demo-form.js" defer></script>
 </head>
 <body>
   <a class="salto" href="#inicio">Skip to content</a>
-  <header class="cabecera">
-    <a class="firma" href="#inicio" aria-label="Ràpid Pespunte, home"><img src="/plantillas/taller/marca.svg" alt="" width="38" height="38">Ràpid Pespunte</a>
-    <nav aria-label="Main navigation">
-      <a href="#arreglos">Repairs</a>
-      <a href="#contacto">Contact</a>
-      <details class="language-menu">
-        <summary aria-label="EN · Change language (English)"><span>EN</span></summary>
-        <div class="language-options">
-          <a href="/plantillas/taller" hreflang="es" lang="es">Español</a>
-          <a href="/ca/plantillas/taller" hreflang="ca" lang="ca">Català</a>
-          <a href="/en/plantillas/taller" hreflang="en" lang="en" aria-current="true">English</a>
-        </div>
-      </details>
-    </nav>
+  <header class="showcase-header">
+    <div class="cabecera">
+      <a class="firma" href="#inicio" aria-label="Ràpid Pespunte, home"><img src="/plantillas/taller/marca.svg" alt="" width="38" height="38">Ràpid Pespunte</a>
+      <nav aria-label="Main navigation">
+        <a href="#arreglos">Repairs</a>
+        <a href="#contacto">Contact</a>
+        <details class="language-menu">
+          <summary aria-label="EN · Change language (English)"><span>EN</span></summary>
+          <div class="language-options">
+            <a href="/plantillas/taller" hreflang="es" lang="es">Español</a>
+            <a href="/ca/plantillas/taller" hreflang="ca" lang="ca">Català</a>
+            <a href="/en/plantillas/taller" hreflang="en" lang="en" aria-current="true">English</a>
+          </div>
+        </details>
+      </nav>
+    </div>
   </header>
   <main id="inicio">
     <section class="portada" aria-labelledby="titulo">
@@ -51,7 +55,7 @@
           <div class="ficha">
             <p class="material">Footwear</p>
             <h3>Rubber half soles</h3>
-            <p>We fit a layer of textured rubber under the forefoot to protect the sole and restore grip.</p>
+            <p>We fit a grippy rubber half sole over the front of the shoe, where the sole wears fastest. We check the original sole is sound first.</p>
             <p class="precio">From €18 <small>/ pair</small></p>
           </div>
         </article>
@@ -60,7 +64,7 @@
           <div class="ficha">
             <p class="material">Heels</p>
             <h3>Replacement heel tips</h3>
-            <p>We remove the worn tips from shoes and ankle boots, then trim each replacement to fit the heel.</p>
+            <p>We remove the worn tips, cut replacements to size and trim them flush with the heel. If the heel itself is worn down, we quote for that separately.</p>
             <p class="precio">From €7 <small>/ pair</small></p>
           </div>
         </article>
@@ -69,8 +73,26 @@
           <div class="ficha">
             <p class="material">Bags and backpacks</p>
             <h3>Zip replacement</h3>
-            <p>We check the slider before replacing the whole zip. We also mend split seams on bags and backpacks.</p>
+            <p>We test the slider before removing the zip. If teeth are missing or the tape has torn, we fit a new zip of a similar length.</p>
             <p class="precio">From €14</p>
+          </div>
+        </article>
+        <article>
+          <img src="/plantillas/taller/pegado-suela.webp" loading="lazy" width="750" height="500" alt="A worn trainer with its rubber sole lifting at the toe on the cobbler’s bench.">
+          <div class="ficha">
+            <p class="material">Shoes</p>
+            <h3>Sole reattachment</h3>
+            <p>We clean and glue the lifted edge and press the trainer to let it bond. If the rubber is cracked, we’ll tell you whether it can still be repaired.</p>
+            <p class="precio">From €8</p>
+          </div>
+        </article>
+        <article>
+          <img src="/plantillas/taller/recosido.webp" loading="lazy" width="750" height="500" alt="Ochre canvas bag with a restitched handle beside the sewing machine.">
+          <div class="ficha">
+            <p class="material">Bags and backpacks</p>
+            <h3>Seam repair</h3>
+            <p>We restitch the open seam with a strong thread. If the fabric near the handle is weak, we check whether it needs a patch on the inside.</p>
+            <p class="precio">From €6</p>
           </div>
         </article>
       </div>

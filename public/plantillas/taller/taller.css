@@ -24,7 +24,7 @@ a { color: inherit; text-underline-offset: .25em; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
 
 .salto {
-  position: absolute;
+  position: fixed;
   z-index: 4;
   top: .5rem;
   left: .5rem;
@@ -138,7 +138,7 @@ h1 {
   gap: clamp(2.5rem, 7vw, 8rem);
   padding: clamp(3.5rem, 7vw, 8rem) var(--margen);
 }
-.indice { position: sticky; top: 2.5rem; }
+.indice { position: sticky; top: calc(var(--showcase-header-height, 6rem) + 1.5rem); }
 h2 {
   font-size: clamp(2.9rem, 4.8vw, 5.2rem);
   font-weight: 500;

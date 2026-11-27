@@ -7,28 +7,34 @@
   <meta name="description" content="Peça Menuda, a model shop in Barcelona. Gliders, trams and miniature dioramas to build at home.">
   <title>Peça Menuda · Model shop</title>
   <link rel="icon" href="/plantillas/hobby/marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/showcase-header.css">
   <link rel="stylesheet" href="/plantillas/hobby/hobby.css">
   <link rel="stylesheet" href="/language.css">
+  <script src="/showcase-header.js" defer></script>
   <script src="/language.js" defer></script>
   <script src="/plantillas/demo-form.js" defer></script>
   <script src="/plantillas/hobby/catalogo.js" defer></script>
+  <script src="/plantillas/hobby/talleres.js" defer></script>
 </head>
 <body id="inicio">
   <a class="skip" href="#principal">Skip to content</a>
-  <header class="mast shell">
-    <a class="brand" href="#inicio" aria-label="Peça Menuda, home"><img src="/plantillas/hobby/marca.svg" width="42" height="42" alt=""><span lang="ca">Peça Menuda</span></a>
-    <nav aria-label="Main navigation">
-      <a href="#catalogo">Catalogue</a>
-      <a href="#contacto">Contact</a>
-      <details class="language-menu">
-        <summary aria-label="EN · Change language (English)"><span>EN</span></summary>
-        <div class="language-options">
-          <a href="/plantillas/hobby" hreflang="es" lang="es">Español</a>
-          <a href="/ca/plantillas/hobby" hreflang="ca" lang="ca">Català</a>
-          <a href="/en/plantillas/hobby" hreflang="en" lang="en" aria-current="true">English</a>
-        </div>
-      </details>
-    </nav>
+  <header class="showcase-header">
+    <div class="mast shell">
+      <a class="brand" href="#inicio" aria-label="Peça Menuda, home"><img src="/plantillas/hobby/marca.svg" width="42" height="42" alt=""><span lang="ca">Peça Menuda</span></a>
+      <nav aria-label="Main navigation">
+        <a href="#catalogo">Catalogue</a>
+        <a href="#tallers">Workshops</a>
+        <a href="#contacto">Contact</a>
+        <details class="language-menu">
+          <summary aria-label="EN · Change language (English)"><span>EN</span></summary>
+          <div class="language-options">
+            <a href="/plantillas/hobby" hreflang="es" lang="es">Español</a>
+            <a href="/ca/plantillas/hobby" hreflang="ca" lang="ca">Català</a>
+            <a href="/en/plantillas/hobby" hreflang="en" lang="en" aria-current="true">English</a>
+          </div>
+        </details>
+      </nav>
+    </div>
   </header>
   <main id="principal">
     <section class="hero shell" aria-labelledby="titulo">
@@ -56,7 +62,7 @@
           <div class="product-info">
             <p class="spec">Model railway · 1:32</p>
             <div class="product-name"><h3>Neighbourhood tram</h3><span>€59</span></div>
-            <p>A wooden body with brass detailing. Includes a length of track for display.</p>
+            <p>A static display kit with a pre-cut wooden body, brass details and a short section of track. Intermediate build. Glue and paint sold separately.</p>
           </div>
         </li>
         <li>
@@ -64,7 +70,7 @@
           <div class="product-info">
             <p class="spec">Diorama · 1:24</p>
             <div class="product-name"><h3>The bookshop</h3><span>€42</span></div>
-            <p>A little shop to tuck into a bookshelf. Build the shopfront, bind the books and find a spot for each plant pot.</p>
+            <p>The shopfront and shelves are pre-cut. Assemble the interior, fold the paper books and paint the window frame. Glue sold separately.</p>
           </div>
         </li>
         <li>
@@ -72,10 +78,51 @@
           <div class="product-info">
             <p class="spec">Model aircraft · 38 cm</p>
             <div class="product-name"><h3>Balsa glider</h3><span>€28</span></div>
-            <p>Light balsa strips and yellow tissue paper. A first free-flight model you can build in an afternoon.</p>
+            <p>38 cm wingspan. Includes balsa strips, tissue, a full-size plan and ballast for trimming the glide. You’ll need a craft knife and wood glue.</p>
+          </div>
+        </li>
+        <li>
+          <img class="product-photo" loading="lazy" src="/plantillas/hobby/faro.webp" width="810" height="540" alt="A miniature lighthouse with a white tower and red lantern room on the workbench.">
+          <div class="product-info">
+            <p class="spec">Maritime modelling · 1:72</p>
+            <div class="product-name"><h3>Wooden lighthouse</h3><span>€36</span></div>
+            <p>The tower is made from pre-cut wooden parts and slots into a rocky base. Includes railings and the plan. Brush, glue and paint sold separately.</p>
+          </div>
+        </li>
+        <li>
+          <img class="product-photo" loading="lazy" src="/plantillas/hobby/rally.webp" width="810" height="540" alt="A white rally car model with red stripes on a cutting mat.">
+          <div class="product-info">
+            <p class="spec">Car modelling · 1:24</p>
+            <div class="product-name"><h3>1980s rally car</h3><span>€31</span></div>
+            <p>A plastic body, rubber tyres and decals for the stripes. About 16 cm long when assembled. You’ll need plastic cement and paint.</p>
           </div>
         </li>
       </ul>
+    </section>
+    <section id="tallers" class="workshops shell" aria-labelledby="workshop-title">
+      <h2 id="workshop-title">Upcoming workshops<span class="period">.</span></h2>
+      <img class="workshop-photo" src="/plantillas/hobby/taller-modelismo.webp" width="930" height="620" loading="lazy" alt="Two participants assemble models with their instructor at the shop’s worktable.">
+      <div class="workshop-grid">
+        <article>
+          <p class="spec">Masterclass · Saturday, 12 December 2026</p>
+          <h3>Painting a scale model</h3>
+          <p>10:30 am–1 pm. Practise priming, painting and weathering on a sample piece. The piece, paints and brushes are included. Beginners welcome.</p>
+          <p class="group-note" id="group-note">Total per group</p>
+          <dl class="group-prices" aria-labelledby="group-note">
+            <div><dt>2 people</dt><dd>€70</dd></div>
+            <div><dt>3 people</dt><dd>€99</dd></div>
+            <div><dt>4 people</dt><dd>€124</dd></div>
+          </dl>
+          <a href="#consulta-taller" data-workshop="master">Ask about this class <span aria-hidden="true">↘</span></a>
+        </article>
+        <article>
+          <p class="spec">Two classes a week · From 11 January 2027</p>
+          <h3>Evening model making</h3>
+          <p>Monday to Friday, 6:30–8 pm. Choose two regular days. Bring your kit and we’ll help you build and paint it at your own pace. Shared tools are available.</p>
+          <p class="monthly">€62 per person per month</p>
+          <a href="#consulta-taller" data-workshop="weekly">Choose two days <span aria-hidden="true">↘</span></a>
+        </article>
+      </div>
     </section>
     <section class="contact" id="contacto" aria-labelledby="contact-title">
       <div class="contact-grid shell">
@@ -88,8 +135,34 @@
             <span class="social"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="/assets/icons.svg#instagram"></use></svg><span class="sr-only">Instagram </span>@pecamenuda.maquetas</span>
           </address>
         </div>
-        <form data-demo-form method="post">
-          <h3>Ask about a kit</h3>
+        <form id="consulta-taller" data-demo-form method="post" aria-labelledby="consulta-title">
+          <h3 id="consulta-title">Ask us about a kit or a workshop</h3>
+          <label>What would you like to ask about?
+            <select name="taller" data-workshop-choice>
+              <option value="">Kits and other enquiries</option>
+              <option value="master">Painting a scale model</option>
+              <option value="weekly">Evening model making</option>
+            </select>
+          </label>
+          <fieldset class="workshop-fields" data-workshop-fields="master" hidden disabled>
+            <legend>Group size</legend>
+            <select name="grupo" aria-label="Group size">
+              <option value="2">2 people · €70</option>
+              <option value="3">3 people · €99</option>
+              <option value="4">4 people · €124</option>
+            </select>
+          </fieldset>
+          <fieldset class="workshop-fields" data-workshop-fields="weekly" hidden disabled>
+            <legend>Class days</legend>
+            <p id="day-hint">Choose exactly two evenings.</p>
+            <div class="day-choices">
+              <label><input type="checkbox" name="dias" value="lunes" aria-describedby="day-hint">Monday</label>
+              <label><input type="checkbox" name="dias" value="martes" aria-describedby="day-hint">Tuesday</label>
+              <label><input type="checkbox" name="dias" value="miercoles" aria-describedby="day-hint">Wednesday</label>
+              <label><input type="checkbox" name="dias" value="jueves" aria-describedby="day-hint">Thursday</label>
+              <label><input type="checkbox" name="dias" value="viernes" aria-describedby="day-hint">Friday</label>
+            </div>
+          </fieldset>
           <div class="form-row">
             <label>Name<input name="nombre" autocomplete="name" required maxlength="100"></label>
             <label>Email address<input name="email" type="email" autocomplete="email" required maxlength="254"></label>

@@ -174,7 +174,7 @@ test('keeps plans clear during keyboard navigation and leaves space after the ca
   await expect(plans).toHaveCSS('transform', 'none');
   await interest.blur();
   await expect.poll(() => blurStrengthAt(interest)).toBeGreaterThan(.2);
-  await expect(templates.locator('.example-type')).toHaveText(['Floristería', 'Reparación de calzado', 'Tienda de maquetas']);
+  await expect(templates.locator('.example-type')).toHaveText(['Tienda de maquetas', 'Floristería', 'Reparación de calzado']);
 });
 
 test('reveals the preceding panel when tabbing back from contact', async ({ page, browserName }) => {

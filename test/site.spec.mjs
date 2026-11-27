@@ -394,8 +394,11 @@ test('uses the static fallback and native anchor scrolling with reduced motion',
 test('opens each Plantillas demo, tries the form locally, and returns to the gallery', async ({ page, baseURL }) => {
   await page.goto('/#plantillas');
   await dismissCookies(page);
-  for (const [slug, brand] of [['floristeria', 'Malva de Mar'], ['taller', 'Ràpid Pespunte'], ['hobby', 'Peça Menuda']]) {
-    const path = `/plantillas/${slug}`;
+  for (const [path, brand, confirmation] of [
+    ['/ca/plantillas/hobby', 'Peça Menuda', 'Prova completada'],
+    ['/plantillas/floristeria', 'Malva de Mar', 'Prueba completada'],
+    ['/plantillas/taller', 'Ràpid Pespunte', 'Prueba completada'],
+  ]) {
     const card = page.locator(`#plantillas a[href="${path}"]`);
     await expect(card).toContainText(brand);
     await card.click();
@@ -418,7 +421,7 @@ test('opens each Plantillas demo, tries the form locally, and returns to the gal
     };
     page.on('request', observe);
     await submit.click();
-    await expect(form.getByRole('status')).toContainText('Prueba completada');
+    await expect(form.getByRole('status')).toContainText(confirmation);
     expect(submissions).toEqual([]);
     page.off('request', observe);
     await page.goBack();
@@ -427,7 +430,7 @@ test('opens each Plantillas demo, tries the form locally, and returns to the gal
   }
 });
 
-test('inherits the gallery language and keeps each showcase switch local across Back', async ({ page }) => {
+test('opens Peça Menuda in Catalan and keeps each showcase switch local across Back', async ({ page }) => {
   await page.goto('/#plantillas');
   await dismissCookies(page);
   const picker = page.locator('.language-menu');
@@ -457,12 +460,76 @@ test('inherits the gallery language and keeps each showcase switch local across 
   }
 
   await choose('es');
-  await page.locator('#plantillas a[href="/plantillas/hobby"]').click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-  await choose('ca');
+  const first = page.locator('#plantillas .example-card').first();
+  await expect(first).toHaveAttribute('href', '/ca/plantillas/hobby');
+  await first.click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ca');
+  await choose('es');
   await page.goBack();
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await expect(page).toHaveURL(/\/#plantillas$/u);
+});
+
+test('keeps showcase navigation pinned and section links below it', async ({ page }) => {
+  for (const [slug, fragment, paper] of [
+    ['floristeria', '#temporadas', 'rgb(249, 246, 237)'],
+    ['taller', '#arreglos', 'rgb(244, 241, 233)'],
+    ['hobby', '#tallers', 'rgb(247, 246, 239)'],
+  ]) {
+    const url = `/ca/plantillas/${slug}`;
+    await page.goto(url);
+    const header = page.getByRole('banner');
+    await expect(header).toHaveCSS('background-color', paper);
+    await page.evaluate(() => window.scrollTo({ top: 700, behavior: 'instant' }));
+    await expect.poll(async () => (await header.boundingBox()).y).toBe(0);
+    await header.locator(`a[href="${fragment}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`${fragment}$`, 'u'));
+    const clearance = async () => {
+      const [topBar, section] = await Promise.all([header.boundingBox(), page.locator(fragment).boundingBox()]);
+      return section.y - topBar.y - topBar.height;
+    };
+    await expect.poll(clearance).toBeGreaterThanOrEqual(0);
+    await header.locator('summary').click();
+    await expect(header.getByRole('link', { name: 'English' })).toBeInViewport();
+    await page.goto('about:blank');
+    await page.goto(url + fragment);
+    await expect.poll(clearance).toBeGreaterThanOrEqual(0);
+  }
+});
+
+test('browses more model kits and selects a group or two weekly workshop days', async ({ page }) => {
+  await page.goto('/ca/plantillas/hobby');
+  const shelf = page.locator('#productos');
+  await expect(shelf.locator('li')).toHaveCount(5);
+  const next = page.getByRole('button', { name: 'Veure el kit següent' });
+  await next.click();
+  await expect.poll(() => shelf.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+
+  const form = page.getByRole('form');
+  await page.getByRole('link', { name: 'Pregunta per la classe' }).click();
+  await expect(form.getByLabel('Mida del grup').locator('option')).toHaveText([
+    '2 persones · 70 €', '3 persones · 99 €', '4 persones · 124 €',
+  ]);
+  await form.getByLabel('Mida del grup').selectOption('4');
+  await page.getByRole('link', { name: 'Tria dos dies' }).click();
+  await expect(form.getByLabel('Mida del grup')).toBeHidden();
+  await form.locator('[name="nombre"]').fill('Visitant de prova');
+  await form.locator('[name="email"]').fill('visitor@example.com');
+  await form.locator('[name="mensaje"]').fill('Consulta de prova.');
+  const submit = form.getByRole('button');
+  const status = form.getByRole('status');
+
+  await form.getByLabel('Dimarts').check();
+  await submit.click();
+  await expect(status).toBeEmpty();
+  await form.getByLabel('Dijous').check();
+  await form.getByLabel('Divendres').check();
+  await submit.click();
+  await expect(status).toBeEmpty();
+  await form.getByLabel('Divendres').uncheck();
+  await submit.click();
+  await expect(status).toContainText('Prova completada');
+  await expect(form.getByLabel('Dimarts')).toBeHidden();
 });
 
 test('switches languages on legal sections with keyboard navigation', async ({ page }) => {

@@ -7,31 +7,36 @@
   <meta name="theme-color" content="#f9f6ed">
   <title>Malva de Mar · Floristería de barrio</title>
   <link rel="icon" href="/plantillas/floristeria/malva.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/showcase-header.css">
   <link rel="stylesheet" href="/plantillas/floristeria/floristeria.css">
   <link rel="stylesheet" href="/language.css">
+  <script src="/showcase-header.js" defer></script>
   <script src="/language.js" defer></script>
   <script src="/plantillas/demo-form.js" defer></script>
 </head>
 <body id="inicio">
   <a class="skip" href="#contenido">Saltar al contenido</a>
-  <header class="masthead wrap">
-    <a href="#inicio" class="wordmark" aria-label="Malva de Mar, inicio">
-      <img src="/plantillas/floristeria/malva.svg" width="43" height="43" alt="">
-      <span>Malva de Mar</span>
-    </a>
-    <nav aria-label="Navegación principal">
-      <a href="#ramos">Ramos</a>
-      <a href="#taller">El taller</a>
-      <a href="#contacto">Contacto</a>
-      <details class="language-menu">
-        <summary aria-label="ES · Cambiar idioma (español)"><span>ES</span></summary>
-        <div class="language-options">
-          <a href="/plantillas/floristeria" hreflang="es" lang="es" aria-current="true">Español</a>
-          <a href="/ca/plantillas/floristeria" hreflang="ca" lang="ca">Català</a>
-          <a href="/en/plantillas/floristeria" hreflang="en" lang="en">English</a>
-        </div>
-      </details>
-    </nav>
+  <header class="showcase-header">
+    <div class="masthead wrap">
+      <a href="#inicio" class="wordmark" aria-label="Malva de Mar, inicio">
+        <img src="/plantillas/floristeria/malva.svg" width="43" height="43" alt="">
+        <span>Malva de Mar</span>
+      </a>
+      <nav aria-label="Navegación principal">
+        <a href="#ramos">Ramos</a>
+        <a href="#temporadas">Agenda</a>
+        <a href="#taller">El taller</a>
+        <a href="#contacto">Contacto</a>
+        <details class="language-menu">
+          <summary aria-label="ES · Cambiar idioma (español)"><span>ES</span></summary>
+          <div class="language-options">
+            <a href="/plantillas/floristeria" hreflang="es" lang="es" aria-current="true">Español</a>
+            <a href="/ca/plantillas/floristeria" hreflang="ca" lang="ca">Català</a>
+            <a href="/en/plantillas/floristeria" hreflang="en" lang="en">English</a>
+          </div>
+        </details>
+      </nav>
+    </div>
   </header>
   <main id="contenido">
     <section aria-labelledby="portada" class="welcome">
@@ -55,22 +60,61 @@
         </div>
         <p>Elegimos la flor en el mercado y atamos cada ramo el día que vienes a buscarlo.</p>
       </div>
-      <div class="products">
+      <div class="products" role="group" aria-labelledby="coleccion" tabindex="0">
         <article class="product malva">
           <img src="/plantillas/floristeria/ramo-malva.webp" alt="La florista sostiene en la entrada un ramo de dalias frambuesa y lisianthus de color coral." width="850" height="680" loading="lazy">
           <div class="product-label"><h3>Ramo Malva</h3><p>38 €</p></div>
-          <p>Flores de temporada en tonos frambuesa y coral, con un toque de amarillo.</p>
+          <p>Entre 12 y 15 tallos de dalias, lisianthus y solidago, atados en espiral y envueltos en kraft. Las dalias pueden variar según lo que llegue esa semana.</p>
         </article>
         <article class="product sol">
           <img src="/plantillas/floristeria/ramo-de-sol.webp" alt="Rosas amarillas y margaritas envueltas en papel kraft sobre la mesa de trabajo." width="720" height="900" loading="lazy">
           <div class="product-label"><h3>Ramo de sol</h3><p>32 €</p></div>
-          <p>Rosas amarillas y margaritas pequeñas, con tallos largos para tu jarrón.</p>
+          <p>Rosas amarillas y margaritas de botón, con tallos largos y las hojas bajas retiradas. Queda bien en un jarrón de unos 25 cm.</p>
         </article>
         <article class="product seco">
           <img src="/plantillas/floristeria/siempreviva.webp" alt="Ramillete de flores secas doradas y blancas en un cubo de zinc junto a la puerta." width="720" height="900" loading="lazy">
           <div class="product-label"><h3>Siempreviva</h3><p>26 €</p></div>
-          <p>Un ramo seco de siemprevivas, limonium y lino que conserva sus tonos dorados.</p>
+          <p>Siemprevivas, limonium y lino seco atados a mano. Ponlo en un jarrón sin agua, lejos del sol directo, para conservar el color.</p>
         </article>
+        <article class="product">
+          <img src="/plantillas/floristeria/tulipanes.webp" alt="Tulipanes blancos y eucalipto atados sobre el mostrador de madera." width="720" height="900" loading="lazy">
+          <div class="product-label"><h3>Tulipanes blancos</h3><p>29 €</p></div>
+          <p>Diez tulipanes blancos con unas ramas de eucalipto. Llévatelos con el capullo aún cerrado y recorta los tallos antes de ponerlos en agua.</p>
+        </article>
+        <article class="product">
+          <img src="/plantillas/floristeria/zinnias.webp" alt="Un ramo de zinnias y cosmos en papel kraft sobre la mesa de la floristería." width="720" height="900" loading="lazy">
+          <div class="product-label"><h3>Zinnias y cosmos</h3><p>34 €</p></div>
+          <p>Zinnias de color rosa y albaricoque con cosmos de tallo ligero, recogidas en un ramo suelto. Lo preparamos en verano y a principios de otoño.</p>
+        </article>
+      </div>
+    </section>
+    <section id="temporadas" class="flower-exhibitions" aria-labelledby="temporadas-title">
+      <div class="wrap">
+        <div class="season-intro">
+          <div>
+            <p class="kicker"><span></span>En Gràcia</p>
+            <h2 id="temporadas-title">Próximas <em>exposiciones</em></h2>
+            <p>Damos la bienvenida a cada estación con una muestra de arreglos florales en la tienda. Puedes venir a verlos durante el horario indicado. Entrada libre.</p>
+          </div>
+          <img src="/plantillas/floristeria/exposicion-gracia.webp" width="1140" height="760" loading="lazy" alt="Ramos de invierno y macetas en la calle, bajo el toldo de rayas de la floristería.">
+        </div>
+        <div class="season-list">
+          <article>
+            <p class="season-time"><strong>Invierno</strong><time datetime="2026-12-12">12 de diciembre de 2026</time><span>10:30–14:00</span></p>
+            <div>
+              <h3>Flores blancas y ramas desnudas</h3>
+              <p>Ramos de ranúnculos y eléboros blancos con eucalipto y ramas desnudas. Los exponemos en bancos y cajones frente a la tienda, junto a macetas de ciclamen.</p>
+            </div>
+          </article>
+          <article>
+            <p class="season-time"><strong>Primavera</strong><time datetime="2027-03-20">20 de marzo de 2027</time><span>10:30–14:00</span></p>
+            <div>
+              <h3>Un escaparate de bulbos</h3>
+              <p>Tulipanes de varios colores, narcisos amarillos y muscari azul en jarrones de distintas alturas. Una muestra de las primeras flores de la primavera.</p>
+            </div>
+          </article>
+        </div>
+        <a class="button" href="#taller">Ver la dirección <span aria-hidden="true">↘</span></a>
       </div>
     </section>
     <section id="taller" class="studio" aria-labelledby="ubicacion">
@@ -93,7 +137,7 @@
       <div class="contact-copy">
         <p class="kicker"><span></span>Encargos y consultas</p>
         <h2 id="encargos">¿Qué flores<br><em>buscas?</em></h2>
-        <p>Cuéntanos qué tienes en mente y para qué día necesitas tu ramo.</p>
+        <p>Dinos para qué día necesitas tu ramo o consúltanos sobre las exposiciones.</p>
       </div>
       <form data-demo-form>
         <div class="field-pair">

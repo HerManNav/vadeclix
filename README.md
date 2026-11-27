@@ -92,9 +92,9 @@ The Git tag `map-before-style-study` preserves the previous animated map and its
 git restore --source=map-before-style-study -- public/city-map.js public/assets/barcelona.webp
 ```
 
-The [Spanish gallery](http://127.0.0.1:3000/#plantillas) and [Catalan gallery](http://127.0.0.1:3000/ca/#plantillas) link to the matching language of each fictional shop. The Spanish pages live under `public/`, Catalan under `public/ca/`, and English showcases under `public/en/plantillas/`. Update the sibling HTML files together when editing copy or structure. The main site also has a Catalan legal page and callback flow.
+The [Spanish gallery](http://127.0.0.1:3000/#plantillas) and [Catalan gallery](http://127.0.0.1:3000/ca/#plantillas) open Peça Menuda in Catalan. Malva de Mar and Ràpid Pespunte open in the gallery’s language. The Spanish pages live under `public/`, Catalan under `public/ca/`, and English showcases under `public/en/plantillas/`. Update the sibling HTML files together when editing copy or structure. The main site also has a Catalan legal page and callback flow.
 
-Each showcase shares its assets across languages from `public/plantillas/<slug>/`. The Spanish and Catalan galleries use screenshots named `portada.webp` and `portada-ca.webp`. The URL selects the language, with Spanish at `/`. When a visitor switches languages, `language.js` transfers the vertical scroll position to the next page in the same tab. Reopening a showcase from the gallery starts it in the gallery’s language. The demo contact forms use `demo-form.js` to show a local confirmation without sending or storing entries.
+Each showcase shares its assets across languages from `public/plantillas/<slug>/`. The galleries use the cover screenshot that matches each link’s language. The URL selects the language, with Spanish at `/`. When a visitor switches languages, `language.js` transfers the vertical scroll position to the next page in the same tab. The demo contact forms use `demo-form.js` to show a local confirmation without sending or storing entries.
 
 ## Brand exports
 

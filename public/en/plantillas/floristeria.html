@@ -7,31 +7,36 @@
   <meta name="theme-color" content="#f9f6ed">
   <title>Malva de Mar · Neighbourhood florist</title>
   <link rel="icon" href="/plantillas/floristeria/malva.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/showcase-header.css">
   <link rel="stylesheet" href="/plantillas/floristeria/floristeria.css">
   <link rel="stylesheet" href="/language.css">
+  <script src="/showcase-header.js" defer></script>
   <script src="/language.js" defer></script>
   <script src="/plantillas/demo-form.js" defer></script>
 </head>
 <body id="inicio">
   <a class="skip" href="#contenido">Skip to content</a>
-  <header class="masthead wrap">
-    <a href="#inicio" class="wordmark" aria-label="Malva de Mar, home">
-      <img src="/plantillas/floristeria/malva.svg" width="43" height="43" alt="">
-      <span>Malva de Mar</span>
-    </a>
-    <nav aria-label="Main navigation">
-      <a href="#ramos">Bouquets</a>
-      <a href="#taller">The shop</a>
-      <a href="#contacto">Contact</a>
-      <details class="language-menu">
-        <summary aria-label="EN · Change language (English)"><span>EN</span></summary>
-        <div class="language-options">
-          <a href="/plantillas/floristeria" hreflang="es" lang="es">Español</a>
-          <a href="/ca/plantillas/floristeria" hreflang="ca" lang="ca">Català</a>
-          <a href="/en/plantillas/floristeria" hreflang="en" lang="en" aria-current="true">English</a>
-        </div>
-      </details>
-    </nav>
+  <header class="showcase-header">
+    <div class="masthead wrap">
+      <a href="#inicio" class="wordmark" aria-label="Malva de Mar, home">
+        <img src="/plantillas/floristeria/malva.svg" width="43" height="43" alt="">
+        <span>Malva de Mar</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#ramos">Bouquets</a>
+        <a href="#temporadas">Events</a>
+        <a href="#taller">The shop</a>
+        <a href="#contacto">Contact</a>
+        <details class="language-menu">
+          <summary aria-label="EN · Change language (English)"><span>EN</span></summary>
+          <div class="language-options">
+            <a href="/plantillas/floristeria" hreflang="es" lang="es">Español</a>
+            <a href="/ca/plantillas/floristeria" hreflang="ca" lang="ca">Català</a>
+            <a href="/en/plantillas/floristeria" hreflang="en" lang="en" aria-current="true">English</a>
+          </div>
+        </details>
+      </nav>
+    </div>
   </header>
   <main id="contenido">
     <section aria-labelledby="portada" class="welcome">
@@ -55,22 +60,61 @@
         </div>
         <p>We choose our flowers at the market and tie your bouquet on the day you collect it.</p>
       </div>
-      <div class="products">
+      <div class="products" role="group" aria-labelledby="coleccion" tabindex="0">
         <article class="product malva">
           <img src="/plantillas/floristeria/ramo-malva.webp" alt="The florist holds a bouquet of raspberry-coloured dahlias and coral lisianthus in the doorway." width="850" height="680" loading="lazy">
           <div class="product-label"><h3>Malva bouquet</h3><p>€38</p></div>
-          <p>Seasonal flowers in raspberry and coral with a touch of yellow.</p>
+          <p>About 12–15 stems of dahlias, lisianthus and solidago, spiral-tied and wrapped in kraft paper. The dahlias may vary with the week’s delivery.</p>
         </article>
         <article class="product sol">
           <img src="/plantillas/floristeria/ramo-de-sol.webp" alt="Yellow roses and daisies wrapped in kraft paper on the workbench." width="720" height="900" loading="lazy">
           <div class="product-label"><h3>Sunshine bouquet</h3><p>€32</p></div>
-          <p>Long-stemmed yellow roses and little daisies for your vase.</p>
+          <p>Long-stemmed yellow roses and button daisies with the lower leaves removed. They suit a vase roughly 25 cm tall.</p>
         </article>
         <article class="product seco">
           <img src="/plantillas/floristeria/siempreviva.webp" alt="A small bunch of dried gold and white flowers in a zinc bucket by the door." width="720" height="900" loading="lazy">
           <div class="product-label"><h3>Everlasting bouquet</h3><p>€26</p></div>
-          <p>A dried bouquet of strawflowers, statice and flax that keeps its golden colour.</p>
+          <p>Hand-tied dried strawflowers, statice and flax. Display them without water and away from direct sunlight to preserve the colour.</p>
         </article>
+        <article class="product">
+          <img src="/plantillas/floristeria/tulipanes.webp" alt="White tulips and eucalyptus tied together on the wooden counter." width="720" height="900" loading="lazy">
+          <div class="product-label"><h3>White tulips</h3><p>€29</p></div>
+          <p>Ten white tulips with a few sprigs of eucalyptus. Take them home while the buds are still closed and trim the stems before putting them in water.</p>
+        </article>
+        <article class="product">
+          <img src="/plantillas/floristeria/zinnias.webp" alt="A bunch of zinnias and cosmos in kraft paper on the florist’s worktable." width="720" height="900" loading="lazy">
+          <div class="product-label"><h3>Zinnias and cosmos</h3><p>€34</p></div>
+          <p>Pink and apricot zinnias with airy cosmos, tied in a loose bunch. Available in summer and early autumn.</p>
+        </article>
+      </div>
+    </section>
+    <section id="temporadas" class="flower-exhibitions" aria-labelledby="temporadas-title">
+      <div class="wrap">
+        <div class="season-intro">
+          <div>
+            <p class="kicker"><span></span>In Gràcia</p>
+            <h2 id="temporadas-title">Upcoming <em>exhibitions</em></h2>
+            <p>We welcome each season with a display of floral arrangements in the shop. Drop in any time during the hours listed below. Free entry.</p>
+          </div>
+          <img src="/plantillas/floristeria/exposicion-gracia.webp" width="1140" height="760" loading="lazy" alt="Winter bouquets and potted flowers on the pavement beneath the florist’s striped awning.">
+        </div>
+        <div class="season-list">
+          <article>
+            <p class="season-time"><strong>Winter</strong><time datetime="2026-12-12">12 December 2026</time><span>10:30 am–2 pm</span></p>
+            <div>
+              <h3>White flowers and bare branches</h3>
+              <p>Bouquets of white ranunculus and hellebores with eucalyptus and bare branches. Find them on benches and crates outside the shop, alongside pots of cyclamen.</p>
+            </div>
+          </article>
+          <article>
+            <p class="season-time"><strong>Spring</strong><time datetime="2027-03-20">20 March 2027</time><span>10:30 am–2 pm</span></p>
+            <div>
+              <h3>Spring bulbs in bloom</h3>
+              <p>Tulips in several colours, yellow daffodils and blue grape hyacinths in vases of different heights. See some of the first flowers of spring.</p>
+            </div>
+          </article>
+        </div>
+        <a class="button" href="#taller">See the shop address <span aria-hidden="true">↘</span></a>
       </div>
     </section>
     <section id="taller" class="studio" aria-labelledby="ubicacion">
@@ -93,7 +137,7 @@
       <div class="contact-copy">
         <p class="kicker"><span></span>Orders and enquiries</p>
         <h2 id="encargos">Which flowers<br><em>would you like?</em></h2>
-        <p>Tell us what you’re looking for and when you need your bouquet.</p>
+        <p>Tell us when you need your bouquet or ask us about the exhibitions.</p>
       </div>
       <form data-demo-form>
         <div class="field-pair">

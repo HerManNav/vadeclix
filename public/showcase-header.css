@@ -1,0 +1,16 @@
+html {
+  --showcase-header-fallback: 6rem;
+  scroll-padding-block-start: calc(var(--showcase-header-height, var(--showcase-header-fallback)) + 1rem);
+}
+
+.showcase-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+  background: var(--paper, var(--papel));
+  box-shadow: 0 1px 0 rgb(0 0 0 / 12%);
+}
+
+@media (max-width: 40rem) {
+  html { --showcase-header-fallback: 7.5rem; }
+}
